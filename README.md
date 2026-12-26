@@ -13,7 +13,7 @@ Windows 마우스 커서로 만나는 스텔라이브 비공식 팬 프로젝트
 이 설치 파일은 디지털 서명이 없습니다. 파일을 받으면 SHA-256을 확인하세요. Windows 보안 기능은 그대로 유지해 주세요. GitHub가 자동으로 제공하는 Source code 압축 파일에는 앱이 없습니다.
 
 ```text
-188fb739cb865192df23a8cc14fe5eb4bf7b84812df0ac4177e7b75f00c630c2
+53fafe33f79bcd14065a6d7ada8dbc440e2d7a8c20eb1fd9930a18bbb074bafa
 ```
 
 ## v0.49.1 주요 기능
