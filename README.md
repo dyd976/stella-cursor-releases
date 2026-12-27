@@ -1,21 +1,38 @@
-# Stella Cursor v0.50
+# Stella Cursor v0.51
 
-[Windows 10/11 · 설치 파일 받기 / Download / ダウンロード](https://github.com/dyd976/stella-cursor-releases/releases/download/v0.50/StellaCursor-v0.50-Windows-Setup.exe) · [체험 / Try / 体験](https://hpopeky.pages.dev/stella-cursor/) · [SHA-256](https://github.com/dyd976/stella-cursor-releases/releases/download/v0.50/StellaCursor-v0.50-Windows-Setup.exe.sha256)
-
-`dea1f35f29c99568052065f44abd92f83e1f048d0baad22315af22323781219d`
+[Windows 10/11 · EXE](https://github.com/dyd976/stella-cursor-releases/releases/download/v0.51/StellaCursor-v0.51-Windows-Setup.exe) · [macOS 13+ Beta · DMG](https://github.com/dyd976/stella-cursor-releases/releases/download/v0.51/StellaCursor-v0.51-macOS-Beta.dmg) · [체험 / Demo / 体験](https://hpopeky.pages.dev/stella-cursor/)
 
 ## 한국어
-스텔라이브 비공식 팬 프로젝트입니다. v0.50은 한국어·영어·일본어를 지원합니다. 기존 버전을 트레이에서 종료하고 설치 파일을 실행한 후 시작 메뉴에서 Stella Cursor를 여세요. 트레이 아이콘을 우클릭해 **언어 / Language / 言語**에서 Windows 표시 언어 또는 원하는 언어를 고를 수 있어요. 기존 설정과 멤버 음성은 유지됩니다.
+스텔라이브 팬이 만든 비공식 프로젝트입니다. 원작 캐릭터의 저작권은 스텔라이브에 있습니다. 한국어·영어·일본어를 지원하며 14명의 멤버와 팬캐릭터를 만날 수 있습니다.
 
-멤버 14명과 팬캐릭터 14종, 클릭, 휠 구르기, 타이핑, 파일 드래그, 밑줄과 대기 동작을 지원합니다. 제거는 Windows 설정의 설치된 앱에서 할 수 있으며 개인 설정은 남습니다.
+- **Windows** · 기존 버전을 트레이에서 종료한 뒤 설치하세요. 트레이 메뉴에 로그인 시 자동 실행 옵션을 추가했습니다. 기본값은 꺼짐입니다. 설치 파일은 미서명입니다. .NET Framework 4.8이 필요합니다.
+- **macOS 베타** · Apple silicon과 Intel을 지원합니다. **Developer ID 서명 및 Apple 공증이 없어 실행이 차단될 수 있습니다.** DMG에서 앱을 응용 프로그램으로 옮기고 메뉴 막대의 커서 아이콘에서 설정하세요. 타이핑 반응은 손쉬운 사용 권한을 허용한 뒤 다시 켜 주세요.
+- Mac에서는 기본 포인터를 유지하며 이동, 클릭, 휠, 드래그 반응, 흔들기, 대기 중 팬캐릭터 방문, 음성·효과음과 로그인 시 자동 실행을 지원합니다. 글 선택 밑줄과 앱별 숨김은 Windows 전용입니다.
 
 ## English
-An unofficial STELLIVE fan project with 14 characters and their mascots. Try clicks, wheel rolls, typing, file dragging, text underlining and idle visits. Exit the previous version from the tray, run Setup, then open Stella Cursor from Start. Right-click the tray icon and choose **Language** to follow Windows or switch to Korean, English or Japanese. Other display languages default to English. Existing settings and original voices are preserved. Uninstall from Windows Settings to remove the app and keep preferences.
+Unofficial STELLIVE fan project. Original characters © STELLIVE. Choose from 14 members and their mascots in Korean, English or Japanese.
+
+- **Windows** · Quit the old version from the tray before installing. Start at Windows sign-in is now available in the tray menu and is off by default. Unsigned installer. Requires .NET Framework 4.8.
+- **macOS beta** · Universal for Apple silicon and Intel. **No Developer ID signature or Apple notarization. macOS may block launch.** Drag the app to Applications, launch it and use the menu bar cursor icon. To enable optional typing reactions, allow Accessibility access, then select the option again.
+- The Mac beta keeps the system pointer visible. Try movement, clicks, scrolling, dragging, shakes, mascot visits, voices, effects and Open at login. Selection underlines and app exclusions are Windows-only.
 
 ## 日本語
-ステライヴの非公式ファンプロジェクトです。メンバー14人とマスコットがクリック、ホイール、タイピング、ファイルのドラッグや文字選択に反応し、待機中にも遊びに来ます。旧バージョンを通知領域から終了し、インストーラーを実行してスタートメニューから Stella Cursor を開いてください。通知領域のアイコンを右クリックして **言語** から Windows の表示言語、韓国語、英語、日本語を選べます。未対応の言語では英語になります。設定と元のボイスはそのままです。Windows の設定からアンインストールしても個人設定は残ります。
+ステライヴの非公式ファンプロジェクトです。原作キャラクターの著作権はステライヴに帰属します。韓国語・英語・日本語に対応し、14人のメンバーとマスコットが登場します。
 
-## Windows Setup · .NET Framework 4.8
-- 미서명 설치 파일입니다. Windows 보안 기능을 유지하고 SHA-256을 확인하세요. 자동 생성된 Source code 압축 파일에는 앱이 없습니다.
-- Unsigned installer. Keep Windows protection enabled and verify the SHA-256 above. The automatic source archives do not contain the app.
-- インストーラーは未署名です。Windows の保護機能は有効のまま SHA-256 を確認してください。自動生成のソースアーカイブにはアプリは含まれません。
+- **Windows** · 旧版を通知領域から終了してインストールしてください。「Windows ログイン時に起動」を追加しました。初期設定はオフです。未署名のインストーラーです。.NET Framework 4.8 が必要です。
+- **macOS ベータ版** · Apple シリコンと Intel に対応しています。**Developer ID 署名と Apple の公証がないため、起動がブロックされる場合があります。** アプリケーションに移動して起動し、メニューバーから設定します。タイピング反応はアクセシビリティの許可後に再度オンにしてください。
+- Mac では標準ポインターを維持し、移動、クリック、ホイール、ドラッグ、揺れ、マスコットの訪問、ボイス、効果音、自動起動に対応します。文字選択の下線とアプリ別の非表示は Windows 限定です。
+
+## SHA-256
+보안 기능을 유지하고 파일 해시를 확인하세요. 자동 생성된 소스 압축 파일에는 앱이 없습니다.
+
+Keep security protections enabled and verify the hashes. The automatic source archives do not contain the apps.
+
+保護機能を有効にしたままハッシュを確認してください。自動生成のソースアーカイブにアプリは含まれません。
+
+[Windows SHA-256](https://github.com/dyd976/stella-cursor-releases/releases/download/v0.51/StellaCursor-v0.51-Windows-Setup.exe.sha256) · [macOS SHA-256](https://github.com/dyd976/stella-cursor-releases/releases/download/v0.51/StellaCursor-v0.51-macOS-Beta.dmg.sha256)
+
+```text
+11970bdb4fe521c5fc22df7cf6801964bcdde722b9fc55e0b025341fa1ef0765  StellaCursor-v0.51-Windows-Setup.exe
+25118edc4910f907d2bff3895002e4dc91a83822f98c9fab76dafaa1a1baf188  StellaCursor-v0.51-macOS-Beta.dmg
+```
