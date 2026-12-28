@@ -2,6 +2,14 @@
 
 [Windows 10/11 v0.60 · EXE](https://github.com/dyd976/stella-cursor-releases/releases/download/v0.60/StellaCursor-v0.60-Windows-Setup.exe) · [macOS 13+ Beta v0.60 · DMG](https://github.com/dyd976/stella-cursor-releases/releases/download/v0.60/StellaCursor-v0.60-macOS-Beta.dmg) · [체험 / Demo / 体験](https://hpopeky.pages.dev/stella-cursor/) · [FAQ](https://hpopeky.pages.dev/stella-cursor/#help)
 
+[프로그램 소스 코드](src/) · [Windows C#](src/windows/) · [macOS Swift](src/macos/)
+
+공개 소스는 **Windows v0.61.1 개발본과 macOS v0.60**입니다. 위 Windows 다운로드는 v0.60입니다. 캐릭터 그림·음성·효과음과 리소스 키는 공개 소스에서 제외했습니다.
+
+[Source review](src/) · Windows source is v0.61.1 (development). The Windows download is v0.60. Artwork, audio and resource keys are excluded.
+
+[ソースコード](src/) · Windows の公開コードは開発版 v0.61.1、配布版は v0.60 です。画像・音声・リソースキーは含まれません。
+
 ## 한국어
 
 스텔라이브 팬이 만든 비공식 프로젝트입니다. 캐릭터 권리는 각 권리자에게 있습니다. 한국어·영어·일본어를 지원합니다.
