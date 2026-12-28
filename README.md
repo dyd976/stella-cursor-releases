@@ -2,13 +2,13 @@
 
 [Windows 10/11 v0.60 · EXE](https://github.com/dyd976/stella-cursor-releases/releases/download/v0.60/StellaCursor-v0.60-Windows-Setup.exe) · [macOS 13+ Beta v0.60 · DMG](https://github.com/dyd976/stella-cursor-releases/releases/download/v0.60/StellaCursor-v0.60-macOS-Beta.dmg) · [체험 / Demo / 体験](https://hpopeky.pages.dev/stella-cursor/) · [FAQ](https://hpopeky.pages.dev/stella-cursor/#help)
 
-[프로그램 소스 코드](src/) · [Windows C#](src/windows/) · [macOS Swift](src/macos/)
+[프로그램 소스 코드](src/) · [Windows v0.60 복원 소스](src/windows-v0.60/) · [Windows 개발본](src/windows/) · [macOS Swift](src/macos/)
 
-공개 소스는 **Windows v0.61.1 개발본과 macOS v0.60**입니다. 위 Windows 다운로드는 v0.60입니다. 캐릭터 그림·음성·효과음과 리소스 키는 공개 소스에서 제외했습니다.
+공개 소스는 **Windows v0.60 복원본, Windows v0.61.1 개발본, macOS v0.60**입니다. 위 Windows 다운로드는 v0.60입니다. 캐릭터 그림·음성·효과음과 리소스 키는 공개 소스에서 제외했습니다.
 
-[Source review](src/) · Windows source is v0.61.1 (development). The Windows download is v0.60. Artwork, audio and resource keys are excluded.
+[Source review](src/) · Windows sources include reconstructed v0.60 and development v0.61.1. The Windows download is v0.60. Artwork, audio and resource keys are excluded.
 
-[ソースコード](src/) · Windows の公開コードは開発版 v0.61.1、配布版は v0.60 です。画像・音声・リソースキーは含まれません。
+[ソースコード](src/) · Windows の公開コードは復元版 v0.60 と開発版 v0.61.1、配布版は v0.60 です。画像・音声・リソースキーは含まれません。
 
 ## 한국어
 
