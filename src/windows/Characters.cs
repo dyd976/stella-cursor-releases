@@ -9,7 +9,7 @@ using System.Web.Script.Serialization;
 [assembly: System.Reflection.AssemblyCopyright("© Hpopeky · Character rights belong to their respective owners")]
 [assembly: System.Reflection.AssemblyDescription("Stella Cursor · Unofficial fan project")]
 [assembly: System.Runtime.InteropServices.DefaultDllImportSearchPaths(System.Runtime.InteropServices.DllImportSearchPath.System32)]
-[assembly: System.Reflection.AssemblyVersion("0.61.1.0")]
+[assembly: System.Reflection.AssemblyVersion("0.62.0")]
 [assembly: System.Reflection.AssemblyProduct("Stella Cursor")]
 
 namespace StellaCursor {
@@ -101,7 +101,7 @@ namespace StellaCursor {
             return list;
         }
         internal static void Validate(string key,Atlas a){
-            int[] grid=Layout[key];AtlasInfo info=a.Info;
+            int[] grid=key=="reach"?new[]{2,5}:Layout[key];AtlasInfo info=a.Info;
             if(info==null||info.rows==null||info.units==null||info.rows.Length!=grid[0]||info.units.Length!=grid[0])
                 throw new InvalidDataException(key+" rows");
             for(int r=0;r<grid[0];r++){

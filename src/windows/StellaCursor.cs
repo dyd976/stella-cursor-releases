@@ -15,7 +15,30 @@ namespace StellaCursor {
         // Both editions replace the system cursor: only one may run at a time.
         internal const string MutexName=@"Local\StellaCursorV014";
     }
+    // Offsets move the character, never the OS mouse. Units match the unscaled idle pose.
+    public sealed class ClickPoint {
+        public int mode,x,y;
+        public ClickPoint(){}
+        public ClickPoint(int kind,int dx=0,int dy=0){mode=kind;x=dx;y=dy;Normalize();}
+        public void Normalize(){
+            if(mode<0||mode>3)mode=0;
+            if(mode!=3){x=mode==2?56:mode==1?-10:0;y=mode==2?112:0;}
+            x=Math.Max(-80,Math.Min(80,x));y=Math.Max(-18,Math.Min(130,y));
+        }
+        [ScriptIgnore] public bool Upper {get{return mode==2||mode==3&&x>=28&&y>=78;}}
+        public Point Shift(double scale){return new Point((int)Math.Round(x*scale),(int)Math.Round(y*scale));}
+    }
     public sealed class Settings {
+        public ClickPoint defaultPoint=new ClickPoint();
+        public Dictionary<string,ClickPoint> clickPoints=new Dictionary<string,ClickPoint>();
+        public ClickPoint PointFor(string id){
+            ClickPoint point;
+            return clickPoints.TryGetValue(id,out point)&&point!=null?point:defaultPoint;
+        }
+        public void SetPoint(string id,ClickPoint point,bool all){
+            if(all){defaultPoint=point;clickPoints.Clear();}
+            else clickPoints[id]=point;
+        }
         public string language="auto";
         public string character=Edition.DefaultCharacter;
         public bool shuffle;
@@ -78,6 +101,10 @@ namespace StellaCursor {
         public bool autoDpi=true, hideOnDrag=false, reduceMotion=false;
         public List<string> hiddenApps=new List<string>();
         public void Normalize() {
+            if(defaultPoint==null)defaultPoint=new ClickPoint();
+            defaultPoint.Normalize();
+            if(clickPoints==null)clickPoints=new Dictionary<string,ClickPoint>();
+            foreach(var point in clickPoints.Values)if(point!=null)point.Normalize();
             if(Array.IndexOf(intervals,minutes)<0)minutes=15;
             if(excludedMembers==null)excludedMembers=new List<string>();
             if(remaining==null)remaining=new List<string>();
@@ -436,6 +463,18 @@ namespace StellaCursor {
         public void Dispose(){Picture.Dispose();source.Dispose();}
     }
     public sealed class SpriteBank : IDisposable {
+        internal bool CanReach {get{return bank.ContainsKey("reach");}}
+        internal void PaintReach(Graphics g,Motion motion,double scale,int x,int y,bool reduce){
+            var a=bank["reach"];
+            int row=motion.State==Act.ClickR?1:0;
+            var f=a.Info.rows[row][reduce?2:motion.TapFrame];
+            float u=(float)(a.Info.units[row]*scale);
+            g.DrawImage(a.Picture,new RectangleF(x-f.hx*u,y-f.hy*u,f.w*u,f.h*u),
+                new Rectangle(f.x,f.y,f.w,f.h),GraphicsUnit.Pixel);
+        }
+        internal void Preview(Graphics g,int x,int y,double scale){
+            Paint(g,new Motion{State=Act.Idle},scale,x,y+(int)Math.Round(5*scale),true);
+        }
         readonly Dictionary<string,Atlas> bank=new Dictionary<string,Atlas>();
         public readonly Character Model;
         internal readonly Fan Mascot;
@@ -443,6 +482,11 @@ namespace StellaCursor {
         public SpriteBank(Character model){
             Model=model;
             try{
+                if(Assets.Exists(Path.Combine(model.Folder,"reach.json"))){
+                    var a=new Atlas(model.Folder,"reach");
+                    bank.Add("reach",a);
+                    Character.Validate("reach",a);
+                }
                 foreach(string key in Character.Layout.Keys){
                     var a=new Atlas(model.Folder,key);
                     bank.Add(key,a);
@@ -505,6 +549,7 @@ namespace StellaCursor {
         }
         string panelCursor;
         int panelSize,panelColor;
+        ClickPoint panelPoint;
         internal static int PanelPixels(Settings cfg,double dpi){
             bool follow=cfg.menuSizePercent==0;
             int percent=follow?cfg.sizePercent:cfg.menuSizePercent;
@@ -512,8 +557,10 @@ namespace StellaCursor {
         }
         internal string PanelCursor(Settings cfg,double dpi){
             int size=PanelPixels(cfg,dpi);
-            if(panelCursor==null||panelSize!=size||panelColor!=cfg.dotColor){
-                panelCursor=Laser.PanelCommand(bank["rest"],size,cfg.dotColor);
+            var point=cfg.PointFor(Model.id);
+            if(panelCursor==null||panelSize!=size||panelColor!=cfg.dotColor||panelPoint!=point){
+                panelCursor=Laser.PanelCommand(bank["rest"],size,cfg.dotColor,point);
+                panelPoint=point;
                 panelSize=size;panelColor=cfg.dotColor;
             }
             return panelCursor;
@@ -798,6 +845,66 @@ namespace StellaCursor {
         void FreeSurface(){if(memDc!=IntPtr.Zero&&oldDib!=IntPtr.Zero)Native.SelectObject(memDc,oldDib);if(dib!=IntPtr.Zero)Native.DeleteObject(dib);if(memDc!=IntPtr.Zero)Native.DeleteDC(memDc);if(surface!=null)surface.Dispose();surface=null;memDc=dib=oldDib=bits=IntPtr.Zero;dim=0;}
         public void Dispose(){FreeSurface();}
     }
+    internal sealed class PointEditor : Form {
+        readonly SpriteBank sprites;
+        readonly CheckBox all=new CheckBox();
+        readonly Label coords=new Label();
+        readonly Panel canvas=new Panel();
+        internal ClickPoint Value;
+        internal bool All {get{return all.Checked;}}
+        Point Origin {get{return new Point(canvas.Width/2,canvas.Height/2+(int)Math.Round(Unit*56));}}
+        double Unit {get{return Math.Min(canvas.Width/184.0,canvas.Height/164.0);}}
+        internal PointEditor(SpriteBank bank,ClickPoint initial){
+            sprites=bank;Value=initial;
+            Text=Locale.T("클릭 기준점")+" · "+Locale.T(bank.Model.name);
+            Font=SystemFonts.MessageBoxFont;StartPosition=FormStartPosition.CenterScreen;
+            FormBorderStyle=FormBorderStyle.FixedDialog;MaximizeBox=MinimizeBox=false;
+            AutoScaleDimensions=new SizeF(96,96);AutoScaleMode=AutoScaleMode.Dpi;
+            ClientSize=new Size(406,490);KeyPreview=true;TopMost=true;
+            var hint=new Label{Text=Locale.T("클릭하거나 드래그하세요. 방향키로 미세 조정할 수 있어요."),TextAlign=ContentAlignment.MiddleCenter};
+            hint.SetBounds(6,4,394,38);
+            canvas.SetBounds(16,44,374,326);canvas.BackColor=Color.FromArgb(236,241,250);canvas.Cursor=Cursors.Cross;
+            canvas.Paint+=Preview;
+            canvas.MouseDown+=MovePoint;canvas.MouseMove+=MovePoint;
+            coords.SetBounds(16,374,374,24);coords.TextAlign=ContentAlignment.MiddleCenter;
+            all.SetBounds(16,403,374,28);all.Text=Locale.T("모든 캐릭터에 적용");
+            var reset=new Button{Text=Locale.T("왼발로 초기화")};
+            reset.SetBounds(16,443,140,32);
+            reset.Click+=delegate{Value=new ClickPoint();RefreshPoint();};
+            var ok=new Button{Text=Locale.T("적용"),DialogResult=DialogResult.OK};
+            var cancel=new Button{Text=Locale.T("취소"),DialogResult=DialogResult.Cancel};
+            ok.SetBounds(208,443,88,32);cancel.SetBounds(302,443,88,32);
+            AcceptButton=ok;CancelButton=cancel;
+            Controls.AddRange(new Control[]{hint,canvas,coords,all,reset,ok,cancel});
+            RefreshPoint();
+        }
+        void RefreshPoint(){
+            coords.Text="X  "+(-Value.x)+"     Y  "+(-Value.y);
+            canvas.Invalidate();
+        }
+        void MovePoint(object sender,MouseEventArgs e){
+            if(e.Button!=MouseButtons.Left)return;
+            Value=new ClickPoint(3,(int)Math.Round((Origin.X-e.X)/Unit),(int)Math.Round((Origin.Y-e.Y)/Unit));
+            RefreshPoint();
+        }
+        protected override bool ProcessCmdKey(ref Message msg,Keys key){
+            int dx=key==Keys.Left?1:key==Keys.Right?-1:0,dy=key==Keys.Up?1:key==Keys.Down?-1:0;
+            if(dx==0&&dy==0)return base.ProcessCmdKey(ref msg,key);
+            Value=new ClickPoint(3,Value.x+dx,Value.y+dy);RefreshPoint();return true;
+        }
+        void Preview(object sender,PaintEventArgs e){
+            var g=e.Graphics;g.InterpolationMode=InterpolationMode.HighQualityBicubic;
+            g.SmoothingMode=SmoothingMode.AntiAlias;
+            sprites.Preview(g,Origin.X,Origin.Y,Unit);
+            Point offset=Value.Shift(Unit);
+            int x=Origin.X-offset.X,y=Origin.Y-offset.Y;
+            using(var pen=new Pen(Color.FromArgb(221,30,90),2)){
+                g.DrawEllipse(Pens.White,x-7,y-7,14,14);
+                g.DrawEllipse(pen,x-6,y-6,12,12);
+                g.DrawLine(pen,x-11,y,x+11,y);g.DrawLine(pen,x,y-11,x,y+11);
+            }
+        }
+    }
     internal sealed class Overlay : Form {
         readonly AppFilter filter=new AppFilter();
         readonly Stopwatch clock=Stopwatch.StartNew();
@@ -961,10 +1068,29 @@ namespace StellaCursor {
         bool mouseActivity,away,fitFrame;
         int frameCount;
         double lastSize;
-        Native.Pt Fit(Native.Pt pt){
+        double dragReleasedAt=-1;
+        bool Reaching {get{return sprites.CanReach&&cfg.PointFor(sprites.Model.id).Upper&&
+            (motion.State==Act.ClickL||motion.State==Act.ClickR)&&motion.Drag==DragKind.None;}}
+        Native.Pt Fit(Native.Pt pt,bool checkOnly=false){
             if(!fitFrame||!motion.ScreenBounds.Contains(pt.X,pt.Y))return pt;
-            return ContextState.Fit(pt,motion.ScreenBounds,lastSize,motion.State==Act.Walk||motion.State==Act.Run||
+            var point=cfg.PointFor(sprites.Model.id);
+            var shift=point.Shift(lastSize);
+            var area=motion.ScreenBounds;
+            if(Reaching){
+                return new Native.Pt((int)Motion.Clamp(pt.X,area.Left+6*lastSize,area.Right-122*lastSize),
+                    (int)Motion.Clamp(pt.Y,area.Top+38*lastSize,area.Bottom-116*lastSize));
+            }
+            // Keep the grip at the actual pointer, then settle back into the chosen stance.
+            if(!cfg.reduceMotion&&motion.State==Act.Brake&&dragReleasedAt>=0){
+                double t=Motion.Clamp((last-dragReleasedAt)/.105,0,1);
+                shift=point.Shift(lastSize*t*t*(3-2*t));
+            }
+            if(motion.Tapping&&point.mode==1)shift=Point.Empty;
+            pt.X+=shift.X;pt.Y+=shift.Y;
+            var result=ContextState.Fit(pt,area,lastSize,motion.State==Act.Walk||motion.State==Act.Run||
                 (motion.State==Act.Idle&&motion.Facing!=0)||motion.Tapping);
+            if(checkOnly){result.X-=shift.X;result.Y-=shift.Y;}
+            return result;
         }
         readonly NotifyIcon tray=new NotifyIcon();
         readonly Icon brand=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
@@ -1083,6 +1209,7 @@ namespace StellaCursor {
                 feedback.Voice.Click(button,cfg);
                 feedback.Fx.Click(button);
             }
+            if(button==motion.Button&&motion.Drag!=DragKind.None)dragReleasedAt=now;
             motion.Release(button,now);
         }
         bool IsButtonDown(int b){bool swap=Native.GetSystemMetrics(23)!=0;int vk=b==0?(swap?2:1):b==1?4:(swap?1:2);return Native.GetAsyncKeyState(vk)<0;}
@@ -1135,7 +1262,7 @@ namespace StellaCursor {
             trayOpen=true;
             externalMenu=false;
             SuspendForMenu();
-            if(!paused&&!dying&&!excluded){
+            if(!paused&&!dying&&!excluded&&!editingPoint){
                 Native.Pt p;
                 double scale=Native.GetCursorPos(out p)?Math.Max(.75,Native.Dpi(Native.MonitorFromPoint(p,2))/96.0):activeScale;
                 laser.Menu(sprites,cfg,scale);
@@ -1168,7 +1295,10 @@ namespace StellaCursor {
             if(trayOpen){refreshTray=true;return;}
             refreshTray=false;
             var old=tray.ContextMenuStrip;var menu=new ContextMenuStrip();
-            menu.Opening+=delegate{EnterTray();};
+            menu.Opening+=delegate(object sender,System.ComponentModel.CancelEventArgs e){
+                if(editingPoint){e.Cancel=true;return;}
+                EnterTray();
+            };
             menu.Closed+=delegate{LeaveTray();};
             tray.Text=Edition.Title+" v"+Support.Current+" · "+Locale.T(sprites.Model.name)+(paused?Locale.T(" · 일시 정지"):"");
             string health=(dpiAware?Locale.T("Per-monitor DPI"):Locale.T("DPI fallback"))+(mouseHook==IntPtr.Zero?(typingInput.WheelEnabled?Locale.T(" · 버튼 폴링 + 휠"):Locale.T(" · 버튼 폴링 (휠 미감지)")):Locale.T(" · 마우스 관찰"));
@@ -1202,6 +1332,7 @@ namespace StellaCursor {
             menu.Items.Add(String.Format(toy.Active?Locale.T("{0} 치우기"):Locale.T("{0} 꺼내기"),Locale.T(sprites.Model.fanName))).Click+=delegate{ChangeToy();};
             menu.Items.Add(new ToolStripSeparator());
             var pointer=Section(menu,"pointer",Locale.T("포인터"));
+            AddPointMenu(pointer);
             Options(pointer,Locale.T("포인터 모드"),new[]{Locale.T("하이브리드 레이저"),Locale.T("Windows 포인터"),Locale.T("일체형")},cfg.pointerMode,delegate(int i){cfg.pointerMode=i;body.Ready=false;if(i!=0)laser.Restore();});
             Options(pointer,Locale.T("메뉴·작업 표시줄"),new[]{Locale.T("캐릭터와 점"),Locale.T("Windows 화살표"),Locale.T("레이저 점")},cfg.menuPointer,delegate(int i){cfg.menuPointer=i;});
             var panelSizes=new[]{0,35,50,75,100,125,150};
@@ -1288,6 +1419,35 @@ namespace StellaCursor {
             foreach(ToolStripItem item in menu.Items)if(item is ToolStripMenuItem)item.Padding=new Padding(5,4,8,4);
             tray.ContextMenuStrip=menu;if(old!=null){if(dying)old.Dispose();else BeginInvoke((Action)old.Dispose);}
         }
+        bool editingPoint;
+        void AddPointMenu(ToolStripDropDown menu){
+            string id=sprites.Model.id;
+            var current=cfg.PointFor(id);
+            string[] choices={Locale.T("왼발"),Locale.T("양발 중앙"),Locale.T("좌측 상단"),Locale.T("사용자 지정…")};
+            var group=new ToolStripMenuItem(Locale.T("클릭 기준점")+" · "+choices[current.mode]){Name="clickPoint",Enabled=!loadingPack};
+            for(int i=0;i<choices.Length;i++){
+                int index=i;
+                var item=new ToolStripMenuItem(choices[i]){Checked=i==current.mode};
+                item.Click+=delegate{
+                    if(index<3){cfg.SetPoint(id,new ClickPoint(index),false);Save();return;}
+                    BeginInvoke((Action)delegate{
+                        if(dying||editingPoint||loadingPack||sprites.Model.id!=id)return;
+                        editingPoint=true;SuspendForMenu();laser.Restore();
+                        try{
+                            using(var editor=new PointEditor(sprites,current)){
+                                if(editor.ShowDialog()==DialogResult.OK){
+                                    cfg.SetPoint(id,editor.Value,editor.All);Save();
+                                }
+                            }
+                        }finally{editingPoint=false;timer.Wake();}
+                    });
+                };
+                group.DropDownItems.Add(item);
+            }
+            group.DropDownItems.Add(new ToolStripSeparator());
+            group.DropDownItems.Add(Locale.T("모든 캐릭터에 적용")).Click+=delegate{cfg.SetPoint(id,current,true);Save();};
+            menu.Items.Add(group);
+        }
         void Options(ToolStripDropDown menu,string title,string[] labels,int selected,Action<int> change){
             var group=new ToolStripMenuItem(title+" · "+labels[selected]);
             for(int i=0;i<labels.Length;i++){
@@ -1305,7 +1465,7 @@ namespace StellaCursor {
         void Save(){Locale.Select(cfg.language);ConfigureTyping();filter.Update(cfg);try{cfg.Save();}catch(Exception){tray.ShowBalloonTip(2500,"Stella Cursor",Locale.T("설정을 저장하지 못했습니다. 디스크 여유 공간과 폴더 권한을 확인해 주세요."),ToolTipIcon.Warning);}BuildMenu();}
         void Tick(object sender,EventArgs e) {
             if(paused&&pendingBank!=null&&!trayOpen&&!dying)FinishShuffle();
-            if(paused||dying||trayOpen)return; double now=clock.Elapsed.TotalSeconds,dt=last==0 ? .016 : now-last;last=now;
+            if(paused||dying||trayOpen||editingPoint)return; double now=clock.Elapsed.TotalSeconds,dt=last==0 ? .016 : now-last;last=now;
             Native.Pt p;var ci=new Native.CursorInfo();ci.Size=Marshal.SizeOf(typeof(Native.CursorInfo));
             bool havePoint=Native.GetCursorPos(out p)&&Native.GetCursorInfo(ref ci);
             // Some editors hide the system cursor while typing. Keep the last visible
@@ -1409,7 +1569,7 @@ namespace StellaCursor {
             if(cfg.hideOnDrag&&motion.Drag!=DragKind.None){alpha=0;ClearExtras();if(Visible)Hide();return;}
             lastSize=visualScale*size;
             fitFrame=motion.Drag==DragKind.None&&motion.State!=Act.Impact;
-            var fitted=Fit(p);
+            var fitted=Fit(p,true);
             laser.Update(cfg,normalized,body.Detached||fitted.X!=p.X||fitted.Y!=p.Y,motion);
             if(laser.Failed&&!warned){
                 warned=true;tray.ShowBalloonTip(3000,"Stella Cursor",Locale.T("레이저 적용 실패. Windows 포인터를 유지합니다."),ToolTipIcon.Warning);
@@ -1435,6 +1595,7 @@ namespace StellaCursor {
             int n=Math.Max(64,(int)Math.Ceiling(drag?2*Math.Max((tail?170:124)*s+16*dpiScale,86*dpiScale):motion.State==Act.Impact?224*s+72*dpiScale:tap?272*s:tail?252*s:192*s));layer.Alloc(n);int ax=n/2,ay=drag||tap?ax:motion.State==Act.Impact?ax+(int)Math.Round(35*s):(int)(n*(tail?.72:.79));
             using(Graphics g=Graphics.FromImage(layer.Picture)){g.Clear(Color.Transparent);g.CompositingMode=CompositingMode.SourceOver;g.InterpolationMode=InterpolationMode.HighQualityBicubic;g.PixelOffsetMode=PixelOffsetMode.HighQuality;
                 if(drag)sprites.PaintDrag(g,motion,s,dpiScale,ax,work,cfg.reduceMotion);
+                else if(Reaching)sprites.PaintReach(g,motion,s,ax,ay,cfg.reduceMotion);
                 else {
                     int bond=caught?toy.BondFrame:visit?Fan.BondFrame(motion.Idle):-1;
                     sprites.Paint(g,motion,s,ax,ay,cfg.reduceMotion,tap,bond);

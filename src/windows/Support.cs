@@ -10,7 +10,7 @@ namespace StellaCursor {
     internal static class Support {
         internal const string Site="https://hpopeky.pages.dev/stella-cursor/";
         internal const string Issues="https://github.com/dyd976/stella-cursor-releases/issues/new";
-        internal const string Current="0.61.1";
+        internal const string Current="0.62";
         static bool checking;
 
         internal static void Open(string url){

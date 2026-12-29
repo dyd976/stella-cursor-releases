@@ -46,7 +46,11 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
     var now: Double { ProcessInfo.processInfo.systemUptime }
     var size: CGFloat { defaults.double(forKey:"size") }
     var reduced: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion || defaults.bool(forKey:"reduced") }
-    var active: Bool { !paused && !menuOpen }
+    var editingPoint = false
+    var active: Bool { !paused && !menuOpen && !editingPoint }
+    var point = ClickPoint()
+    var usesHand = false
+    var released = -Double.infinity
     let intervals = [0,5,15,30,60]
     var deadline = Double.infinity
     var shuffle: Bool { defaults.bool(forKey:"shuffle") }
@@ -78,6 +82,7 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
             remaining.swapAt(i,j)
         }
         id = remaining.removeLast()
+        point = ClickPoint.read(id)
         defaults.set(remaining,forKey:"remaining")
         defaults.set(id,forKey:"member")
         sounds.removeAll(); last = []; schedule()
@@ -91,6 +96,7 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
         super.init()
         if visibleIDs.contains(saved) { id = saved }
         else if !testing { defaults.set(id,forKey:"member") }
+        point = ClickPoint.read(id)
     }
     func applicationDidFinishLaunching(_ note: Notification) {
         panel.isOpaque = false; panel.backgroundColor = .clear; panel.hasShadow = false
@@ -102,7 +108,7 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
         status.button?.image?.isTemplate = true
         status.button?.image?.size = NSSize(width:19,height:19)
         status.button?.setAccessibilityLabel("Stella Cursor")
-        status.button?.toolTip = "Stella Cursor 0.60 β"
+        status.button?.toolTip = "Stella Cursor 0.62 β"
         let menu = NSMenu()
         if !testing && shuffle { drawMember() }
         menu.delegate = self; status.menu = menu
@@ -156,7 +162,7 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
             motion.start("tap",t,0.31); sound("tap")
         case .leftMouseUp:
             motion.down = nil
-            if motion.action == "carry" { motion.until = t }
+            if motion.action == "carry" { motion.until = t; released = t }
         case .rightMouseDown: motion.start("right",t,0.31); sound("tap")
         case .otherMouseDown: motion.start("both",t,0.30); sound("tap")
         case .scrollWheel:
@@ -168,20 +174,41 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
     func render(_ poses:[Pose]) throws {
         var layers = [(CGImage,CGRect,Bool)]()
+        usesHand = false
         for p in poses {
-            let s = try pack.sheet(id,p.name)
-            guard s.grid.rows.indices.contains(p.row), s.grid.rows[p.row].indices.contains(p.col) else { throw PackError.invalid(p.name) }
-            let f = s.grid.rows[p.row][p.col]
+            let reach = p.name == "tap" && point.upper && !guests.contains(id)
+            let s = try pack.sheet(id,reach ? "reach" : p.name)
+            let col = reach && reduced && !testing ? 2 : p.col
+            guard s.grid.rows.indices.contains(p.row), s.grid.rows[p.row].indices.contains(col) else { throw PackError.invalid(p.name) }
+            let f = s.grid.rows[p.row][col]
             guard let im = s.image.cropping(to:f.rect) else { throw PackError.invalid(p.name) }
             let u = size*s.grid.units[p.row]
-            let x = p.name == "carry" ? (f.hx ?? f.ax):f.ax
-            let y = p.name == "carry" ? (f.hy ?? f.ay):f.ay
+            let hand = reach || p.name == "carry" || (p.name == "tap" && point.mode <= 1)
+            usesHand = usesHand || hand
+            let x = hand ? (f.hx ?? f.ax):f.ax
+            let y = hand ? (f.hy ?? f.ay):f.ay
             let rect = CGRect(x:180+p.offset*size-CGFloat(p.mirror ? f.w-x:x)*u,
                               y:180-CGFloat(f.h-y)*u,width:CGFloat(f.w)*u,height:CGFloat(f.h)*u)
             layers.append((im,rect,p.mirror))
         }
         canvas.layers = layers; canvas.needsDisplay = true
         last = poses
+    }
+    func placement(_ p: CGPoint, _ screen: CGRect, _ time: Double) -> CGPoint {
+        let phase = min(1.0,max(0.0,(time-released)/0.105))
+        let blend: CGFloat = phase == 1 || reduced ? 1 : CGFloat(phase*phase*(3-2*phase))
+        let dx = usesHand ? 0 : CGFloat(point.x+10)*size*blend
+        let dy = usesHand ? 0 : CGFloat(point.y)*size*blend
+        var pos = CGPoint(x:p.x+dx,y:p.y-dy)
+        // AppKit has an upward Y axis. Constrain the art, leaving the system cursor untouched.
+        for layer in canvas.layers {
+            let r = layer.1.offsetBy(dx:-180,dy:-180)
+            let box = r.width > 165*size && usesHand
+                ? CGRect(x:-6*size,y:-120*size,width:130*size,height:160*size) : r
+            pos.x = min(screen.maxX-box.maxX,max(screen.minX-box.minX,pos.x))
+            pos.y = min(screen.maxY-box.maxY,max(screen.minY-box.minY,pos.y))
+        }
+        return pos
     }
     func tick() {
         guard active else { if panel.isVisible { panel.orderOut(nil) }; return }
@@ -191,7 +218,7 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard let screen = NSScreen.screens.first(where:{$0.frame.insetBy(dx:-0.5,dy:-0.5).contains(p)}) else { return }
         if motion.down != nil && NSEvent.pressedMouseButtons & 1 == 0 {
             motion.down = nil
-            if motion.action == "carry" { motion.until = t }
+            if motion.action == "carry" { motion.until = t; released = t }
         }
         let reduce = reduced
         if let cue = motion.move(p,t,screen.frame,reduced:reduce) {
@@ -202,11 +229,8 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
             do { try render(poses) }
             catch { paused = true; panel.orderOut(nil); showError(error); return }
         }
-        let b = screen.frame, a = t < motion.until ? motion.fixed ?? p:p
-        let half = 56*size, height = 120*size
-        let x = min(b.maxX-half,max(b.minX+half,a.x))
-        let y = min(b.maxY-height,max(b.minY+8,a.y+3))
-        let origin = CGPoint(x:round(x-180),y:round(y-180))
+        let a = placement(t < motion.until ? motion.fixed ?? p:p, screen.frame,t)
+        let origin = CGPoint(x:round(a.x-180),y:round(a.y-180))
         if panel.frame.origin != origin { panel.setFrameOrigin(origin) }
         if !panel.isVisible { panel.orderFrontRegardless() }
     }
@@ -226,7 +250,7 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let entry = NSMenuItem(title:title,action:nil,keyEquivalent:"")
             menu.addItem(entry); entry.submenu = sub; return sub
         }
-        menu.addItem(withTitle:"Stella Cursor 0.60 β",action:nil,keyEquivalent:"")
+        menu.addItem(withTitle:"Stella Cursor 0.62 β",action:nil,keyEquivalent:"")
         let people = group(tr("캐릭터","Character","キャラクター")+" · "+label(members.first{$0.id==id}!.name))
         func nested(_ parent:NSMenu,_ title:String) -> NSMenu {
             let entry = parent.addItem(withTitle:title,action:nil,keyEquivalent:"")
@@ -263,6 +287,12 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         }
         _ = item(menu,paused ? tr("다시 시작","Resume","再開"):tr("일시 정지","Pause","一時停止"),"pause")
+        let points = group(ClickPoint.title+" · "+ClickPoint.options[point.mode])
+        for (index,title) in ClickPoint.options.enumerated() {
+            _ = item(points,title,"point:"+String(index),point.mode == index)
+        }
+        points.addItem(.separator())
+        _ = item(points,ClickPoint.applyAll,"pointAll")
         let sizes = group(tr("크기","Size","サイズ"))
         for n in [35,50,75,100,125] { _ = item(sizes,"\(n)%","size:\(n)",size == Double(n)/100) }
         menu.addItem(.separator())
@@ -296,6 +326,20 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc func choose(_ sender:NSMenuItem) {
         guard let key = sender.representedObject as? String else { return }
         switch key {
+        case "pointAll": point.save(id,all:true)
+        case "point:0","point:1","point:2":
+            ClickPoint(Int(key.suffix(1)) ?? 0).save(id)
+        case "point:3":
+            editingPoint = true
+            panel.orderOut(nil)
+            defer { editingPoint = false }
+            do {
+                let editor = PointEditor(frame:.zero)
+                try editor.load(pack.sheet(id,"rest"),point)
+                if let all = editor.edit(label(members.first{$0.id==id}?.name ?? id)) {
+                    editor.value.save(id,all:all)
+                }
+            } catch { showError(error) }
         case "guide": guide()
         case "about": about()
         case "site": openPage(site)
@@ -305,6 +349,7 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
         case "reset":
             if showNotice(tr("설정 초기화","Reset preferences","設定のリセット"),tr("로그인 항목은 유지하고 앱 설정을 초기화할까요?","Reset preferences and keep the login item unchanged?","ログイン項目を残してアプリの設定をリセットしますか？"),follow:tr("초기화","Reset","リセット")) {
                 for k in ["member","size","language","visits","reduced","typing","effects","voice","guideSeen","shuffle","minutes","excludedMembers","remaining","showGuests"] { defaults.removeObject(forKey:k) }
+                defaults.removeObject(forKey:"clickPoints")
                 schedule()
                 id = "mashiro"; sounds.removeAll(); updateKeys()
             }
@@ -369,11 +414,12 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
             if key.hasPrefix("lang:") { defaults.set(String(key.dropFirst(5)),forKey:"language") }
             if key.hasPrefix("size:"), let n = Double(key.dropFirst(5)) { defaults.set(n/100,forKey:"size") }
         }
+        point = ClickPoint.read(id)
         motion = Motion(); last = []
     }
     func verify() throws {
         guard status.button?.image != nil, Bundle.main.url(forResource:"AppIcon",withExtension:"icns") != nil,
-              parseVersion("0.60") == currentVersion, parseVersion("0.60.1") != nil,
+              parseVersion("0.62") == currentVersion, parseVersion("0.62.1") != nil,
               parseVersion("https://example.com") == nil, status.menu?.items.contains(where:{$0.submenu?.items.count == 7}) == true
               else { throw PackError.invalid("release checks") }
         try pack.verify()
@@ -383,6 +429,36 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
             entry.representedObject = key
             choose(entry)
         }
+        select("point:2"); select("pointAll")
+        select("id:tabi"); select("point:1")
+        guard point.mode == 1, ClickPoint.read("hina").upper else { throw PackError.invalid("point settings") }
+        let editor = PointEditor(frame:.zero)
+        try editor.load(pack.sheet(id,"rest"),point)
+        editor.place(CGPoint(x:72,y:280))
+        guard editor.value == ClickPoint(3,56,112), editor.value.upper else { throw PackError.invalid("preview") }
+        let test = CGPoint(x:500,y:500), screen = CGRect(x:0,y:0,width:1000,height:1000)
+        var checked = 0
+        for member in members {
+            id = member.id
+            point = ClickPoint(2)
+            try render([Pose(name:"rest")])
+            guard placement(test,screen,1) == CGPoint(x:549.5,y:416) else { throw PackError.invalid("upper left") }
+            try render([Pose(name:"carry")])
+            guard placement(test,screen,1) == test else { throw PackError.invalid("drag") }
+            if guests.contains(id) { continue }
+            for row in 0...1 {
+                for col in 0..<5 {
+                    try render([Pose(name:"tap",row:row,col:col)])
+                    guard usesHand, placement(test,screen,1) == test, canvas.layers.first?.0.width == 384 else {
+                        throw PackError.invalid("reach "+id)
+                    }
+                    checked += 1
+                }
+            }
+        }
+        guard checked == 140 else { throw PackError.invalid("reach count") }
+        print("PASS 140 upper-left frames, settings, editor and drag")
+        select("id:mashiro"); select("point:0"); select("pointAll")
         select("showGuests")
         guard visibleIDs.suffix(2).elementsEqual(guests), pool.count == 16 else { throw PackError.invalid("guest order") }
         select("shuffle")

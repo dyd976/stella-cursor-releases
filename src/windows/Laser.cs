@@ -137,16 +137,20 @@ namespace StellaCursor {
         }
         // Shell flyouts can sit above normal topmost windows. Compose a native
         // cursor once per pack/size instead of fighting the shell for z-order.
-        internal static string PanelCommand(Atlas rest,int size,int color){
+        internal static string PanelCommand(Atlas rest,int size,int color,ClickPoint point=null){
             int n=(size+16+7)&~7;
             int x=n/2,y=n-6;
+            if(point!=null&&point.mode!=0){
+                x=point.mode==2?6:Math.Max(6,Math.Min(n-6,n/2-(int)Math.Round((10+point.x)*size/110.0)));
+                y=point.mode==2?6:Math.Max(6,Math.Min(n-6,n-6-(int)Math.Round(point.y*size/110.0)));
+            }
             using(var image=new Bitmap(n,n,System.Drawing.Imaging.PixelFormat.Format32bppPArgb)){
                 using(var g=Graphics.FromImage(image)){
                     var f=rest.Info.rows[0][0];
                     float scale=(float)size/Math.Max(f.w,f.h);
                     g.InterpolationMode=System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
                     g.PixelOffsetMode=System.Drawing.Drawing2D.PixelOffsetMode.HighQuality;
-                    g.DrawImage(rest.Picture,new RectangleF(x-f.w*scale/2,y-9-f.h*scale,f.w*scale,f.h*scale),
+                    g.DrawImage(rest.Picture,new RectangleF((n-f.w*scale)/2,n-15-f.h*scale,f.w*scale,f.h*scale),
                         new Rectangle(f.x,f.y,f.w,f.h),GraphicsUnit.Pixel);
                     g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
                     g.FillEllipse(Brushes.Black,x-5,y-5,10,10);
@@ -156,16 +160,17 @@ namespace StellaCursor {
                 var data=image.LockBits(new Rectangle(0,0,n,n),System.Drawing.Imaging.ImageLockMode.ReadOnly,image.PixelFormat);
                 var bytes=new byte[n*n*4];
                 try{Marshal.Copy(data.Scan0,bytes,0,bytes.Length);}finally{image.UnlockBits(data);}
-                return "panel "+n+" "+Convert.ToBase64String(bytes);
+                return "panel "+n+" "+x+" "+y+" "+Convert.ToBase64String(bytes);
             }
         }
         static IntPtr MakePanel(string cmd){
             var fields=cmd.Split(' ');
-            int n;
-            if(fields.Length!=3||!Int32.TryParse(fields[1],out n)||n<40||n>224||n%8!=0)return IntPtr.Zero;
-            var bytes=Convert.FromBase64String(fields[2]);
+            int n,x,y;
+            if(fields.Length!=5||!Int32.TryParse(fields[1],out n)||n<40||n>224||n%8!=0||
+                !Int32.TryParse(fields[2],out x)||!Int32.TryParse(fields[3],out y)||x<0||x>=n||y<0||y>=n)return IntPtr.Zero;
+            var bytes=Convert.FromBase64String(fields[4]);
             if(bytes.Length!=n*n*4)return IntPtr.Zero;
-            return ColorCursor(n,n/2,n-6,bytes);
+            return ColorCursor(n,x,y,bytes);
         }
         // The native hotspot stays on the top-left vertex even between overlay frames.
         internal static IntPtr MakeTip(int size,Color color){
@@ -203,8 +208,10 @@ namespace StellaCursor {
             }
         }
         internal static void CheckPanel(Atlas rest){
-            foreach(int size in new[]{28,46,96,138,208}){
-                var handle=MakePanel(PanelCommand(rest,size,0));
+            foreach(int size in new[]{28,46,96,138,208})foreach(int mode in new[]{0,1,2,3}){
+                string command=PanelCommand(rest,size,0,new ClickPoint(mode,-56,83));
+                if(command.Length>267640)throw new Exception("Panel command too large");
+                var handle=MakePanel(command);
                 if(handle==IntPtr.Zero)throw new Exception("Quick settings cursor creation failed");
                 DestroyCursor(handle);
             }

@@ -2,7 +2,7 @@ import AppKit
 
 let site = "https://hpopeky.pages.dev/stella-cursor/"
 let issues = "https://github.com/dyd976/stella-cursor-releases/issues/new"
-let currentVersion = "0.60"
+let currentVersion = "0.62"
 
 func showNotice(_ title: String, _ message: String, follow: String? = nil) -> Bool {
     NSApp.activate(ignoringOtherApps:true)

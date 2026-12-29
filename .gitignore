@@ -6,6 +6,7 @@
 !/.github/ISSUE_TEMPLATE.md
 !/src/macos/Info.plist
 !/src/macos/main.swift
+!/src/macos/ClickPoint.swift
 !/src/macos/Motion.swift
 !/src/macos/Names.swift
 !/src/macos/Resources.swift

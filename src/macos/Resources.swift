@@ -27,7 +27,7 @@ final class Resources {
         let size = bytes.suffix(4).reversed().reduce(0) { $0 * 256 + Int($1) }
         guard size > 0, size < 100000, size <= end else { throw PackError.invalid("size") }
         entries = try JSONDecoder().decode([String:[Int]].self, from: bytes.subdata(in: end-size..<end))
-        guard entries.count == 695 else { throw PackError.invalid("count") }
+        guard entries.count == 723 else { throw PackError.invalid("count") }
         for (path, pair) in entries {
             guard pair.count == 2, pair[0] >= 0, pair[1] > 28, pair[1] < 4200000,
                   pair[0] <= end-size-pair[1] else { throw PackError.invalid(path) }
@@ -63,7 +63,7 @@ final class Resources {
             if member.id == "gangji" || member.id == "kanna" {
                 print("PASS greeting", member.id, sound.duration)
             }
-            for name in sheets {
+            for name in sheets + (["gangji","kanna"].contains(member.id) ? [] : ["reach"]) {
                 try autoreleasepool {
                     let s = try sheet(member.id, name)
                     for row in s.grid.rows {

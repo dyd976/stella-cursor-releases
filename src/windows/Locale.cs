@@ -24,6 +24,16 @@ namespace StellaCursor {
             return language>1 && korean!=null && Texts.TryGetValue(korean,out row)?row[language-2]:korean;
         }
         static readonly Dictionary<string,string[]> Texts=new Dictionary<string,string[]>{
+            {"클릭 기준점",new[]{"Click point","クリック位置"}},
+            {"왼발",new[]{"Left foot","左足"}},
+            {"양발 중앙",new[]{"Between feet","両足の中央"}},
+            {"좌측 상단",new[]{"Upper left","左上"}},
+            {"사용자 지정…",new[]{"Custom…","カスタム…"}},
+            {"모든 캐릭터에 적용",new[]{"Apply to all characters","全キャラクターに適用"}},
+            {"왼발로 초기화",new[]{"Reset to left foot","左足に戻す"}},
+            {"적용",new[]{"Apply","適用"}},
+            {"취소",new[]{"Cancel","キャンセル"}},
+            {"클릭하거나 드래그하세요. 방향키로 미세 조정할 수 있어요.",new[]{"Click or drag to position. Use arrow keys to fine-tune.","クリックまたはドラッグで移動、矢印キーで微調整できます。"}},
             {"도움말 및 업데이트",new[]{"Help and updates","ヘルプと更新"}},
             {"사용 방법",new[]{"Quick start","使い方"}},
             {"프로그램 정보",new[]{"About Stella Cursor","このアプリについて"}},
