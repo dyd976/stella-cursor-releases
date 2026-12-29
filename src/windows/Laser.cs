@@ -46,7 +46,7 @@ namespace StellaCursor {
         internal static string Command(Settings cfg,double scale,bool detached,Motion m){
             if(cfg.pointerMode!=0)return "off";
             if(!detached&&m.Drag==DragKind.None&&m.State!=Act.Impact)
-                return cfg.tipMarker?"tip "+Math.Max(4,Math.Min(20,(int)Math.Round(5*scale)))+" "+cfg.dotColor:"hidden";
+                return cfg.tipMarker?(cfg.arrowTip?"pin ":"tip ")+Math.Max(4,Math.Min(24,(int)Math.Round(cfg.tipSize*scale)))+" "+cfg.dotColor:"hidden";
             return Math.Max(3,(int)Math.Round(cfg.dotSize*scale))+" "+cfg.dotColor;
         }
         public void Update(Settings cfg,double scale,bool detached,Motion m){
@@ -173,19 +173,29 @@ namespace StellaCursor {
             return ColorCursor(n,x,y,bytes);
         }
         // The native hotspot stays on the top-left vertex even between overlay frames.
-        internal static IntPtr MakeTip(int size,Color color){
+        // Paint inside the hotspot, including the antialiasing fringe. Never shift the OS click.
+        internal static Bitmap TipImage(int size,Color color,bool arrow){
             int n=Math.Max(32,(size+15)&~7);
-            using(var image=new Bitmap(n,n,System.Drawing.Imaging.PixelFormat.Format32bppPArgb)){
-                using(var g=Graphics.FromImage(image)){
-                    g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-                    // A translucent wedge with one fine edge. The point is pixel (2,2).
-                    var points=new[]{new PointF(2,2),new PointF(2+size,2+size*.28f),new PointF(2+size*.28f,2+size)};
-                    using(var fill=new SolidBrush(Color.FromArgb(222,(color.R+255)/2,(color.G+255)/2,(color.B+255)/2)))
-                    using(var rim=new Pen(Color.FromArgb(161,49,39,46),Math.Max(1f,size*.14f))){
-                        rim.LineJoin=System.Drawing.Drawing2D.LineJoin.Round;
-                        g.DrawPolygon(rim,points);g.FillPolygon(fill,points);
-                    }
+            var image=new Bitmap(n,n,System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
+            using(var g=Graphics.FromImage(image)){
+                g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                g.SetClip(new Rectangle(2,2,n-2,n-2));
+                PointF[] points=arrow
+                    ?new[]{new PointF(2,2),new PointF(2+size,2+size*.54f),new PointF(2+size*.56f,2+size*.56f),new PointF(2+size*.54f,2+size)}
+                    :new[]{new PointF(2,2),new PointF(2+size,2+size*.28f),new PointF(2+size*.28f,2+size)};
+                using(var fill=new SolidBrush(Color.FromArgb(235,(color.R+255)/2,(color.G+255)/2,(color.B+255)/2)))
+                using(var rim=new Pen(Color.FromArgb(218,49,39,46),Math.Max(1f,size*.12f))){
+                    rim.LineJoin=System.Drawing.Drawing2D.LineJoin.Round;
+                    g.DrawPolygon(rim,points);g.FillPolygon(fill,points);
                 }
+            }
+            image.SetPixel(2,2,Color.FromArgb(49,39,46));
+            image.SetPixel(3,3,Color.White);
+            return image;
+        }
+        internal static IntPtr MakeTip(int size,Color color,bool arrow=false){
+            using(var image=TipImage(size,color,arrow)){
+                int n=image.Width;
                 var data=image.LockBits(new Rectangle(0,0,n,n),System.Drawing.Imaging.ImageLockMode.ReadOnly,image.PixelFormat);
                 var pixels=new byte[n*n*4];
                 try{Marshal.Copy(data.Scan0,pixels,0,pixels.Length);}finally{image.UnlockBits(data);}
@@ -266,7 +276,8 @@ namespace StellaCursor {
                             saved=IntPtr.Zero;continue;
                         }
                         if(cmd=="off"){PutBack(ref saved);continue;}
-                        bool tip=cmd.StartsWith("tip ",StringComparison.Ordinal);
+                        bool arrow=cmd.StartsWith("pin ",StringComparison.Ordinal);
+                        bool tip=arrow||cmd.StartsWith("tip ",StringComparison.Ordinal);
                         bool hidden=cmd=="hidden",panel=cmd.StartsWith("panel ",StringComparison.Ordinal);
                         int size=0,index=0;
                         if(!hidden&&!panel){
@@ -276,7 +287,7 @@ namespace StellaCursor {
                         }
                         if(saved==IntPtr.Zero)saved=SaveArrow();
                         if(saved==IntPtr.Zero)return 1;
-                        IntPtr dot=tip?MakeTip(size,Colors[index]):panel?MakePanel(cmd):hidden?MakeHidden():MakeDot(size,Colors[index]);
+                        IntPtr dot=tip?MakeTip(size,Colors[index],arrow):panel?MakePanel(cmd):hidden?MakeHidden():MakeDot(size,Colors[index]);
                         if(dot==IntPtr.Zero||!SetSystemCursor(dot,Arrow))return 1;
                     }
                 }

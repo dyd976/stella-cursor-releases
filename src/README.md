@@ -5,10 +5,10 @@
 | 플랫폼 | 공개 코드 | 다운로드와의 관계 |
 |---|---|---|
 | [Windows v0.60](windows-v0.60/) | C# · 복원 소스 | 배포본과 536개 메서드의 중간 코드를 대조했습니다. |
-| [Windows v0.62](windows/) | C# · v0.62 | 클릭 기준점과 키보드 동의 처리를 포함합니다. |
-| [macOS](macos/) | Swift · v0.62 베타 | 공개 소스에는 배포용 리소스가 없습니다. |
+| [Windows v0.66](windows/) | C# · v0.66 | 클릭 기준점과 키보드 동의 처리를 포함합니다. |
+| [macOS](macos/) | Swift · v0.66 베타 | 공개 소스에는 배포용 리소스가 없습니다. |
 
-Windows v0.60은 새로 설치하면 타이핑 반응과 로그인 시 자동 실행이 기본으로 켜집니다. v0.62에서는 두 기능이 기본으로 꺼집니다. 구버전에서 키보드 동작이 켜져 있었고 동의 기록이 없다면 처음 한 번 동의를 요청합니다. 기존 자동 실행 등록은 유지합니다.
+Windows v0.60은 새로 설치하면 타이핑 반응과 로그인 시 자동 실행이 기본으로 켜집니다. v0.66에서는 두 기능이 기본으로 꺼집니다. 구버전에서 키보드 동작이 켜져 있었고 동의 기록이 없다면 처음 한 번 동의를 요청합니다. 기존 자동 실행 등록은 유지합니다.
 
 ## Windows와 macOS 코드 찾아보기
 
@@ -16,6 +16,7 @@ Windows v0.60은 새로 설치하면 타이핑 반응과 로그인 시 자동 �
 |---|---|---|
 | 마우스와 키보드 처리 | [이벤트 처리](windows/StellaCursor.cs) · [Raw Input](windows/Typing.cs) | [이벤트 모니터](macos/main.swift) |
 | 설정 저장과 로그인 등록 | [Settings, LoginStart](windows/StellaCursor.cs) · [설치 스크립트](windows/StellaCursor.iss) | [UserDefaults, SMAppService](macos/main.swift) |
+| 설정창과 OBS 연결 | [Preferences](windows/Preferences.cs) · [Broadcast](windows/Broadcast.cs) | [Preferences](macos/Preferences.swift) · [Broadcast](macos/Broadcast.swift) |
 | 수동 업데이트 확인과 외부 링크 | [Support.cs](windows/Support.cs) | [Support.swift](macos/Support.swift) |
 | 리소스 읽기와 소리 재생 | [AssetBundle.cs](windows/AssetBundle.cs) · [Feedback.cs](windows/Feedback.cs) | [Resources.swift](macos/Resources.swift) · [main.swift](macos/main.swift) |
 
@@ -37,8 +38,8 @@ $target = Join-Path $env:TEMP ("StellaReview-" + [guid]::NewGuid() + ".dll")
 
 ## English
 
-Windows sources include [reconstructed v0.60](windows-v0.60/) and [v0.62](windows/). The v0.60 Windows download enabled typing reactions and startup by default on fresh installs. Version 0.62 defaults both off and requests consent for previously enabled typing without a consent record. Existing startup entries are preserved. The macOS snapshot is [v0.62](macos/). ReviewOnly files stand in for private dependencies. The repository excludes artwork, audio, resource packs and keys. These sources cannot reproduce the distributed binaries.
+Windows sources include [reconstructed v0.60](windows-v0.60/) and [v0.66](windows/). The v0.60 Windows download enabled typing reactions and startup by default on fresh installs. Version 0.66 defaults both off and requests consent for previously enabled typing without a consent record. Existing startup entries are preserved. The macOS snapshot is [v0.66](macos/). ReviewOnly files stand in for private dependencies. The repository excludes artwork, audio, resource packs and keys. These sources cannot reproduce the distributed binaries.
 
 ## 日本語
 
-Windows のソースは[復元版 v0.60](windows-v0.60/)と[v0.62](windows/) です。配布版 v0.60 の新規インストールではタイピング反応と自動起動が初期状態で有効です。v0.62では両方とも初期状態で無効です。以前タイピング反応が有効で同意記録がない場合は再確認します。既存の自動起動設定は維持します。macOS のソースは [v0.62](macos/) です。画像・音声・リソースパック・鍵を除外しているため、配布ファイルをこのコードだけで再現することはできません。
+Windows のソースは[復元版 v0.60](windows-v0.60/)と[v0.66](windows/) です。配布版 v0.60 の新規インストールではタイピング反応と自動起動が初期状態で有効です。v0.66では両方とも初期状態で無効です。以前タイピング反応が有効で同意記録がない場合は再確認します。既存の自動起動設定は維持します。macOS のソースは [v0.66](macos/) です。画像・音声・リソースパック・鍵を除外しているため、配布ファイルをこのコードだけで再現することはできません。

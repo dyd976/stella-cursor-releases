@@ -31,7 +31,8 @@ struct ClickPoint: Equatable {
 }
 
 final class PointEditor: NSView {
-    var value = ClickPoint() { didSet { needsDisplay = true } }
+    var changed: ((Int) -> Void)?
+    var value = ClickPoint() { didSet { needsDisplay = true;changed?(value.mode) } }
     var art: CGImage?
     var rect = CGRect.zero
     let foot = CGPoint(x:184,y:56)

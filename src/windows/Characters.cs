@@ -9,7 +9,7 @@ using System.Web.Script.Serialization;
 [assembly: System.Reflection.AssemblyCopyright("© Hpopeky · Character rights belong to their respective owners")]
 [assembly: System.Reflection.AssemblyDescription("Stella Cursor · Unofficial fan project")]
 [assembly: System.Runtime.InteropServices.DefaultDllImportSearchPaths(System.Runtime.InteropServices.DllImportSearchPath.System32)]
-[assembly: System.Reflection.AssemblyVersion("0.62.0")]
+[assembly: System.Reflection.AssemblyVersion("0.66.0")]
 [assembly: System.Reflection.AssemblyProduct("Stella Cursor")]
 
 namespace StellaCursor {
@@ -100,7 +100,7 @@ namespace StellaCursor {
             if(list.Count==0)throw new InvalidDataException("No character packs. "+String.Join(", ",errors));
             return list;
         }
-        internal static void Validate(string key,Atlas a){
+        internal static void Validate(string key,Atlas a,bool metadataOnly=false){
             int[] grid=key=="reach"?new[]{2,5}:Layout[key];AtlasInfo info=a.Info;
             if(info==null||info.rows==null||info.units==null||info.rows.Length!=grid[0]||info.units.Length!=grid[0])
                 throw new InvalidDataException(key+" rows");
@@ -108,7 +108,7 @@ namespace StellaCursor {
                 if(info.rows[r]==null||info.rows[r].Length!=grid[1]||!(info.units[r]>0&&info.units[r]<=4))
                     throw new InvalidDataException(key+" row "+r);
                 foreach(Cel f in info.rows[r]){
-                    if(f==null||f.x<0||f.y<0||f.w<=0||f.h<=0||f.x>a.Picture.Width-f.w||f.y>a.Picture.Height-f.h||
+                    if(f==null||f.x<0||f.y<0||f.w<=0||f.h<=0||(!metadataOnly&&(f.x>a.Picture.Width-f.w||f.y>a.Picture.Height-f.h))||
                        f.ax<0||f.ax>f.w||f.ay<0||f.ay>1.25*f.h||f.hx<0||f.hy<0||f.hx>f.w||f.hy>f.h||
                        Math.Max(f.w,f.h)*info.units[r]>220)
                         throw new InvalidDataException(key+" frame bounds/anchor "+r);

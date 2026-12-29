@@ -24,6 +24,17 @@ namespace StellaCursor {
             return language>1 && korean!=null && Texts.TryGetValue(korean,out row)?row[language-2]:korean;
         }
         static readonly Dictionary<string,string[]> Texts=new Dictionary<string,string[]>{
+            {"설정",new[]{"Settings","設定"}},
+            {"표식 모양",new[]{"Marker shape","マーカーの形"}},
+            {"표식 크기",new[]{"Marker size","マーカーのサイズ"}},
+            {"화살표",new[]{"Arrow","矢印"}},
+            {"삼각형",new[]{"Triangle","三角形"}},
+            {"표식 숨기기",new[]{"Hide marker","マーカーを非表示"}},
+            {"기준점 조정…",new[]{"Adjust click point…","クリック位置を調整…"}},
+            {"적용 후 트레이 → OBS → 주소 복사를 선택하세요. OBS 브라우저 소스에 붙여 넣고 주 화면과 같은 비율로 맞춰주세요. 주소는 켤 때마다 바뀌며 외부에 공유하지 마세요.",new[]{"Apply, then choose OBS → Copy URL in the tray. Paste the URL into an OBS Browser source. Match the aspect ratio of the primary display. The private URL changes each session.","適用後、トレイのOBSからURLをコピーし、OBSのブラウザソースに貼り付けます。メイン画面と同じ比率にしてください。URLは有効化するたびに変わります。"}},
+            {"저사양 모드",new[]{"Low memory mode","省メモリモード"}},
+            {"브라우저 소스 사용",new[]{"Enable browser source","ブラウザソースを有効化"}},
+            {"주소 복사 · 주 화면",new[]{"Copy URL · main display","URLをコピー · メイン画面"}},
             {"클릭 기준점",new[]{"Click point","クリック位置"}},
             {"왼발",new[]{"Left foot","左足"}},
             {"양발 중앙",new[]{"Between feet","両足の中央"}},

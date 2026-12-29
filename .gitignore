@@ -45,3 +45,7 @@
 !/src/windows-v0.60/StellaCursor.cs
 !/src/windows-v0.60/Support.cs
 !/src/windows-v0.60/Typing.cs
+!/src/macos/Broadcast.swift
+!/src/macos/Preferences.swift
+!/src/windows/Broadcast.cs
+!/src/windows/Preferences.cs

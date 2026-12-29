@@ -29,6 +29,8 @@ namespace StellaCursor {
         public Point Shift(double scale){return new Point((int)Math.Round(x*scale),(int)Math.Round(y*scale));}
     }
     public sealed class Settings {
+        public bool lowMemory,arrowTip;
+        public int tipSize=5;
         public ClickPoint defaultPoint=new ClickPoint();
         public Dictionary<string,ClickPoint> clickPoints=new Dictionary<string,ClickPoint>();
         public ClickPoint PointFor(string id){
@@ -123,7 +125,7 @@ namespace StellaCursor {
             if(menuSizePercent!=0)menuSizePercent=Clamp(menuSizePercent,35,150);
             sizePercent=Clamp(sizePercent,35,150);
             lineOffset=Clamp(lineOffset,-3,3);lineThickness=Clamp(lineThickness,1,3);
-            pointerMode=Clamp(pointerMode,0,2);dotSize=Clamp(dotSize,5,7);
+            tipSize=Clamp(tipSize,4,16);pointerMode=Clamp(pointerMode,0,2);dotSize=Clamp(dotSize,5,7);
             dotColor=Clamp(dotColor,0,3);followPercent=Clamp(followPercent,60,180);
             shakePercent=Clamp(shakePercent,40,180); opacityPercent=Clamp(opacityPercent,30,100);
         }
@@ -432,15 +434,42 @@ namespace StellaCursor {
     public sealed class Cel { public int x,y,w,h,ax,ay,hx,hy; }
     public sealed class AtlasInfo { public Cel[][] rows; public double[] units; }
     public sealed class Atlas : IDisposable {
-        public Bitmap Picture;public AtlasInfo Info;
-        readonly Stream source;
-        public Atlas(string folder,string name){
+        public AtlasInfo Info;
+        readonly string folder,name;
+        readonly List<Atlas> cache;
+        Bitmap picture;
+        bool disposed;
+        internal static volatile bool LowMemory;
+        public Bitmap Picture {
+            get {
+                if(disposed)throw new ObjectDisposedException("Atlas");
+                if(picture==null){
+                    using(var source=Assets.Open(Path.Combine(folder,name+".png")))
+                    using(var raw=new Bitmap(source)){
+                        picture=raw.Clone(new Rectangle(0,0,raw.Width,raw.Height),PixelFormat.Format32bppArgb);
+                    }
+                    try{
+                        Character.Validate(name,this);
+                        if(name=="walk"||name=="run")ClipStride(new DirectoryInfo(folder),name);
+                    }catch{Unload();throw;}
+                }
+                if(cache.Count==0||cache[cache.Count-1]!=this){
+                    cache.Remove(this);cache.Add(this);
+                }
+                while(cache.Count>(LowMemory?2:5))cache[0].Unload();
+                return picture;
+            }
+        }
+        public Atlas(string folder,string name):this(folder,name,new List<Atlas>()){}
+        internal Atlas(string folder,string name,List<Atlas> cache){
+            this.folder=folder;this.name=name;this.cache=cache;
             Info=new JavaScriptSerializer().Deserialize<AtlasInfo>(Assets.Text(Path.Combine(folder,name+".json")));
-            source=Assets.Open(Path.Combine(folder,name+".png"));
-            try{
-                Picture=new Bitmap(source);
-                if(name=="walk"||name=="run")ClipStride(new DirectoryInfo(folder),name);
-            }catch{if(Picture!=null)Picture.Dispose();source.Dispose();throw;}
+            Character.Validate(name,this,true);
+        }
+        void Unload(){
+            cache.Remove(this);
+            if(picture!=null)picture.Dispose();
+            picture=null;
         }
         // Absolute pixel polygons on the original 4x4 sheets, before facing and DPI transforms.
         void ClipStride(DirectoryInfo folder,string name){
@@ -460,7 +489,7 @@ namespace StellaCursor {
                 }
             }
         }
-        public void Dispose(){Picture.Dispose();source.Dispose();}
+        public void Dispose(){Unload();disposed=true;}
     }
     public sealed class SpriteBank : IDisposable {
         internal bool CanReach {get{return bank.ContainsKey("reach");}}
@@ -481,21 +510,28 @@ namespace StellaCursor {
         public SpriteBank(string root):this(Character.Read(Path.Combine(root,"mashiro"))){}
         public SpriteBank(Character model){
             Model=model;
+            var cache=new List<Atlas>();
             try{
                 if(Assets.Exists(Path.Combine(model.Folder,"reach.json"))){
-                    var a=new Atlas(model.Folder,"reach");
+                    var a=new Atlas(model.Folder,"reach",cache);
                     bank.Add("reach",a);
-                    Character.Validate("reach",a);
                 }
                 foreach(string key in Character.Layout.Keys){
-                    var a=new Atlas(model.Folder,key);
+                    var a=new Atlas(model.Folder,key,cache);
                     bank.Add(key,a);
-                    Character.Validate(key,a);
                     if(key=="fan")Mascot=new Fan(a);
-                    if(key=="walk"||key=="run"||key=="turn"||key=="brake"||key=="rest")
-                        foreach(var row in a.Info.rows)foreach(var frame in row)Foot(a,frame,false);
+                }
+                // Prepare only the common movement sheets before the first visible frame.
+                foreach(var key in MovementKeys()){
+                    var atlas=bank[key];
+                    foreach(var row in atlas.Info.rows)foreach(var f in row)Foot(atlas,f,false);
                 }
             }catch{Dispose();throw;}
+        }
+        static IEnumerable<string> MovementKeys(){
+            yield return "rest";
+            yield return "walk";
+            if(!Atlas.LowMemory)yield return "run";
         }
         // Find the pale shoe nearest the screen-left side of the stance.
         // Cache source coordinates, independent of cursor size and DPI.
@@ -917,7 +953,12 @@ namespace StellaCursor {
         readonly Feedback feedback=new Feedback();
         IntPtr waitCursor,starting;
         Act lastAct;
-        void ClearExtras(bool restore=true,bool suspendAudio=true){if(suspendAudio)feedback.Suspend();lines.Cancel(motion);if(restore)laser.Restore();body.Ready=false;underline.Stop();if(toy.Active)toy.Suspend();}
+        Broadcast broadcast;
+        protected override void OnVisibleChanged(EventArgs e){
+            if(!Visible&&broadcast!=null)broadcast.Clear();
+            base.OnVisibleChanged(e);
+        }
+        void ClearExtras(bool restore=true,bool suspendAudio=true){if(broadcast!=null)broadcast.Clear();if(suspendAudio)feedback.Suspend();lines.Cancel(motion);if(restore)laser.Restore();body.Ready=false;underline.Stop();if(toy.Active)toy.Suspend();}
         void ChangeToy(){
             if(toy.Active){toy.Active=false;toy.Suspend();}
             else{
@@ -1117,6 +1158,7 @@ namespace StellaCursor {
                     MessageBox.Show(Locale.T("설정을 저장하지 못했습니다. 디스크 여유 공간과 폴더 권한을 확인해 주세요."));
                 }
             }
+            Atlas.LowMemory=cfg.lowMemory;
             Locale.Select(cfg.language);
             motion.UseDesktop=true;filter.Update(cfg);dpiAware=aware;Text=Edition.Title+" v"+Support.Current;FormBorderStyle=FormBorderStyle.None;ShowInTaskbar=false;TopMost=true;
             StartPosition=FormStartPosition.Manual;Size=new Size(1,1);
@@ -1154,7 +1196,7 @@ namespace StellaCursor {
             }
             if(m.Msg==FrameClock.Message){
                 try{if(!dying)Tick(this,EventArgs.Empty);else frameCount++;}
-                finally{timer.Done(externalMenu?25:FrameClock.Delay(motion,paused||trayOpen||away||excluded||!visibleCursor,toy.Active));}
+                finally{timer.Done(externalMenu?25:Math.Max(cfg.lowMemory?30:0,FrameClock.Delay(motion,paused||trayOpen||away||excluded||!visibleCursor,toy.Active)));}
                 return;
             }
             if(m.Msg==0x1a&&m.WParam.ToInt64()==0x57&&laser!=null)laser.ThemeChanged();
@@ -1328,6 +1370,22 @@ namespace StellaCursor {
                 }
             }
             menu.Items.Add(selector);
+            menu.Items.Add(new ToolStripMenuItem(Locale.T("설정")+"…",null,delegate{
+                BeginInvoke((Action)OpenPreferences);
+            }){Name="preferences",Enabled=!loadingPack});
+            var obs=Section(menu,"obs","OBS");
+            var enable=new ToolStripMenuItem(Locale.T("브라우저 소스 사용")){Checked=broadcast!=null};
+            enable.Click+=delegate{
+                if(broadcast!=null){broadcast.Dispose();broadcast=null;}
+                else try{broadcast=new Broadcast();}
+                catch(System.Net.Sockets.SocketException error){MessageBox.Show(error.Message,"OBS");}
+                BuildMenu();
+            };
+            obs.Items.Add(enable);
+            obs.Items.Add(Locale.T("주소 복사 · 주 화면"),null,delegate{
+                if(broadcast!=null)try{Clipboard.SetText(broadcast.Url);}
+                catch(ExternalException error){MessageBox.Show(error.Message,"OBS");}
+            }).Enabled=broadcast!=null;
             var pause=new ToolStripMenuItem(paused?Locale.T("일시 정지 해제"):Locale.T("일시 정지"));pause.Click+=delegate{paused=!paused;ConfigureTyping();motion.ClearInput();if(paused){ClearExtras();Hide();}else{motion.HasPosition=false;lastPoll=-1;}BuildMenu();};menu.Items.Add(pause);
             menu.Items.Add(String.Format(toy.Active?Locale.T("{0} 치우기"):Locale.T("{0} 꺼내기"),Locale.T(sprites.Model.fanName))).Click+=delegate{ChangeToy();};
             menu.Items.Add(new ToolStripSeparator());
@@ -1337,7 +1395,8 @@ namespace StellaCursor {
             Options(pointer,Locale.T("메뉴·작업 표시줄"),new[]{Locale.T("캐릭터와 점"),Locale.T("Windows 화살표"),Locale.T("레이저 점")},cfg.menuPointer,delegate(int i){cfg.menuPointer=i;});
             var panelSizes=new[]{0,35,50,75,100,125,150};
             Options(pointer,Locale.T("메뉴·작업 표시줄 캐릭터 크기"),new[]{Locale.T("기본 크기 따르기"),"35%","50%","75%","100%","125%","150%"},Array.IndexOf(panelSizes,cfg.menuSizePercent),delegate(int i){cfg.menuSizePercent=panelSizes[i];});
-            AddToggle(pointer,Locale.T("하이브리드 기준점 삼각형"),cfg.tipMarker,delegate{cfg.tipMarker=!cfg.tipMarker;});
+            Options(pointer,Locale.T("표식 모양"),new[]{Locale.T("삼각형"),Locale.T("화살표"),Locale.T("표식 숨기기")},cfg.tipMarker?(cfg.arrowTip?1:0):2,delegate(int i){cfg.tipMarker=i!=2;cfg.arrowTip=i==1;});
+            AddChoices(pointer,Locale.T("표식 크기"),new[]{4,5,6,8,10,12,14,16},cfg.tipSize,delegate(int v){cfg.tipSize=v;}," DIP");
             Options(pointer,Locale.T("레이저 색상"),new[]{Locale.T("로즈 핑크"),Locale.T("하늘색"),Locale.T("보라색"),Locale.T("민트")},cfg.dotColor,delegate(int i){cfg.dotColor=i;});
             Options(pointer,Locale.T("레이저 크기"),new[]{"5 DIP","6 DIP","7 DIP"},cfg.dotSize-5,delegate(int i){cfg.dotSize=i+5;});
             AddToggle(pointer,Locale.T("클릭 강조선"),cfg.clickLines,delegate{cfg.clickLines=!cfg.clickLines;});
@@ -1349,6 +1408,7 @@ namespace StellaCursor {
             AddChoices(looks,Locale.T("복귀 속도"),new[]{60,80,100,130,150,180},cfg.followPercent,delegate(int v){cfg.followPercent=v;});
             AddChoices(looks,Locale.T("흔들기 민감도"),new[]{40,70,100,140,180},cfg.shakePercent,delegate(int v){cfg.shakePercent=v;});
             AddToggle(looks,Locale.T("대기 중 팬캐릭터 방문"),cfg.fanVisits,delegate{cfg.fanVisits=!cfg.fanVisits;});
+            AddToggle(looks,Locale.T("저사양 모드"),cfg.lowMemory,delegate{Atlas.LowMemory=cfg.lowMemory=!cfg.lowMemory;});
             AddToggle(looks,Locale.T("생활 동작"),cfg.life,delegate{cfg.life=!cfg.life;});
             AddToggle(looks,Locale.T("생활·흔들기 동작 줄이기"),cfg.reduceMotion,delegate{cfg.reduceMotion=!cfg.reduceMotion;});
             var drag=Section(menu,"drag",Locale.T("타이핑과 드래그"));
@@ -1413,13 +1473,27 @@ namespace StellaCursor {
             advanced.Items.Add(health).Enabled=false;
             if(packErrors.Count>0)advanced.Items.Add(new ToolStripMenuItem(Locale.T("캐릭터 파일을 확인하지 못했습니다.")){Enabled=false});
             advanced.Items.Add(new ToolStripSeparator());
-            var reset=new ToolStripMenuItem(Locale.T("기본 설정 복원…")){Enabled=!loadingPack};reset.Click+=delegate{if(MessageBox.Show(Locale.T("캐릭터와 모든 설정을 기본값으로 되돌릴까요?"),"Stella Cursor",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;cfg=new Settings();SwitchCharacter(models.Find(delegate(Character c){return c.id==Edition.DefaultCharacter;})??sprites.Model);cfg.character=sprites.Model.id;Save();};advanced.Items.Add(reset);
+            var reset=new ToolStripMenuItem(Locale.T("기본 설정 복원…")){Enabled=!loadingPack};reset.Click+=delegate{if(MessageBox.Show(Locale.T("캐릭터와 모든 설정을 기본값으로 되돌릴까요?"),"Stella Cursor",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;cfg=new Settings();Atlas.LowMemory=false;if(broadcast!=null){broadcast.Dispose();broadcast=null;}SwitchCharacter(models.Find(delegate(Character c){return c.id==Edition.DefaultCharacter;})??sprites.Model);cfg.character=sprites.Model.id;Save();};advanced.Items.Add(reset);
             menu.Items.Add(new ToolStripSeparator());
             var exit=new ToolStripMenuItem(Locale.T("종료"));exit.Click+=delegate{Close();};menu.Items.Add(exit);
             foreach(ToolStripItem item in menu.Items)if(item is ToolStripMenuItem)item.Padding=new Padding(5,4,8,4);
             tray.ContextMenuStrip=menu;if(old!=null){if(dying)old.Dispose();else BeginInvoke((Action)old.Dispose);}
         }
         bool editingPoint;
+        void OpenPreferences(){
+            if(dying||editingPoint||loadingPack)return;
+            editingPoint=true;SuspendForMenu();laser.Restore();
+            try{
+                using(var dialog=new Preferences(sprites,cfg,broadcast!=null)){
+                    if(dialog.ShowDialog()!=DialogResult.OK)return;
+                    if(dialog.BroadcastEnabled&&broadcast==null){
+                        try{broadcast=new Broadcast();}
+                        catch(System.Net.Sockets.SocketException error){MessageBox.Show(error.Message,"OBS");return;}
+                    }else if(!dialog.BroadcastEnabled&&broadcast!=null){broadcast.Dispose();broadcast=null;}
+                    dialog.Apply();body.Ready=false;Save();
+                }
+            }finally{editingPoint=false;timer.Wake();}
+        }
         void AddPointMenu(ToolStripDropDown menu){
             string id=sprites.Model.id;
             var current=cfg.PointFor(id);
@@ -1619,9 +1693,15 @@ namespace StellaCursor {
             var dest=new Native.Pt(latest.X-hotX,latest.Y-hotY);
             if(!Visible)Show();
             layer.Present(Handle,dest,opacity);
+            if(broadcast!=null){
+                var screen=Screen.PrimaryScreen.Bounds;
+                if(screen.Contains((int)motion.X,(int)motion.Y))
+                    broadcast.Push(layer.Picture,dest.X,dest.Y,screen,opacity,cfg.lowMemory);
+                else broadcast.Clear();
+            }
             if(drag)underline.Presented(motion,clock.Elapsed.TotalSeconds,latest);
         }
-        protected override void OnFormClosed(FormClosedEventArgs e){dying=true;if(pendingBank!=null)pendingBank.Dispose();timer.Stop();popups.Dispose();typingInput.Dispose();laser.Dispose();if(mouseHook!=IntPtr.Zero)Native.UnhookWindowsHookEx(mouseHook);tray.Visible=false;tray.Dispose();brand.Dispose();layer.Dispose();lines.Dispose();underline.Dispose();toy.Dispose();feedback.Dispose();sprites.Dispose();base.OnFormClosed(e);}
+        protected override void OnFormClosed(FormClosedEventArgs e){dying=true;if(broadcast!=null)broadcast.Dispose();if(pendingBank!=null)pendingBank.Dispose();timer.Stop();popups.Dispose();typingInput.Dispose();laser.Dispose();if(mouseHook!=IntPtr.Zero)Native.UnhookWindowsHookEx(mouseHook);tray.Visible=false;tray.Dispose();brand.Dispose();layer.Dispose();lines.Dispose();underline.Dispose();toy.Dispose();feedback.Dispose();sprites.Dispose();base.OnFormClosed(e);}
     }
     internal static class LoginStart {
         const string Key=@"Software\Microsoft\Windows\CurrentVersion\Run";

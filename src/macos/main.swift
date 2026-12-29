@@ -18,6 +18,9 @@ final class Canvas: NSView {
     var layers = [(CGImage,CGRect,Bool)]()
     override func draw(_ dirtyRect: NSRect) {
         guard let ctx = NSGraphicsContext.current?.cgContext else { return }
+        paint(ctx)
+    }
+    func paint(_ ctx:CGContext) {
         ctx.clear(bounds)
         ctx.interpolationQuality = .high
         for (im,rect,mirror) in layers {
@@ -30,6 +33,8 @@ final class Canvas: NSView {
 }
 
 final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
+    let broadcast = Broadcast()
+    var low: Bool { defaults.bool(forKey:"lowMemory") }
     let pack: Resources
     let members: [Member]
     var id: String
@@ -108,11 +113,12 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
         status.button?.image?.isTemplate = true
         status.button?.image?.size = NSSize(width:19,height:19)
         status.button?.setAccessibilityLabel("Stella Cursor")
-        status.button?.toolTip = "Stella Cursor 0.62 β"
+        status.button?.toolTip = "Stella Cursor 0.66 β"
         let menu = NSMenu()
         if !testing && shuffle { drawMember() }
         menu.delegate = self; status.menu = menu
         rebuild(menu)
+
         if testing {
             do { try verify(); print("PASS macOS panel, menu, motion and encrypted resources"); exit(0) }
             catch { print("FAIL",error); exit(1) }
@@ -124,12 +130,16 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
             self?.input(e)
         }
         updateKeys()
-        let timer = Timer(timeInterval:1.0/60,repeats:true) { [weak self] _ in self?.tick() }
+        restartTimer()
+    }
+    func restartTimer() {
+        timer?.invalidate()
+        let timer = Timer(timeInterval:1.0/(low ? 30:60),repeats:true) { [weak self] _ in self?.tick() }
         RunLoop.main.add(timer,forMode:.common); self.timer = timer
         tick()
     }
     func applicationWillTerminate(_ notification: Notification) {
-        timer?.invalidate()
+        timer?.invalidate();broadcast.stop()
         if let mouse = mouse { NSEvent.removeMonitor(mouse) }
         if let keyboard = keyboard { NSEvent.removeMonitor(keyboard) }
         NSStatusBar.system.removeStatusItem(status)
@@ -211,7 +221,7 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return pos
     }
     func tick() {
-        guard active else { if panel.isVisible { panel.orderOut(nil) }; return }
+        guard active else { broadcast.clear(); if panel.isVisible { panel.orderOut(nil) }; return }
         let t = now, p = NSEvent.mouseLocation
         if t >= deadline && motion.down == nil && NSEvent.pressedMouseButtons == 0 &&
             (motion.action != "type" || t >= motion.until) { drawMember() }
@@ -233,6 +243,10 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let origin = CGPoint(x:round(a.x-180),y:round(a.y-180))
         if panel.frame.origin != origin { panel.setFrameOrigin(origin) }
         if !panel.isVisible { panel.orderFrontRegardless() }
+        if broadcast.running {
+            if screen == NSScreen.screens.first { broadcast.push(canvas,origin,screen.frame,low) }
+            else { broadcast.clear() }
+        }
     }
     func menuWillOpen(_ menu: NSMenu) {
         menuOpen = true; panel.orderOut(nil); motion = Motion(); rebuild(menu)
@@ -250,7 +264,13 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let entry = NSMenuItem(title:title,action:nil,keyEquivalent:"")
             menu.addItem(entry); entry.submenu = sub; return sub
         }
-        menu.addItem(withTitle:"Stella Cursor 0.62 β",action:nil,keyEquivalent:"")
+        menu.addItem(withTitle:"Stella Cursor 0.66 β",action:nil,keyEquivalent:"")
+        _ = item(menu,Preferences.title,"settings")
+        _ = item(menu,tr("저사양 모드","Low memory mode","省メモリモード"),"lowMemory",low)
+        let obs = group("OBS")
+        _ = item(obs,tr("로컬 소스 사용","Enable local source","ローカルソースを有効化"),"obs",broadcast.running)
+        item(obs,tr("브라우저 주소 복사 (실험용)","Copy browser URL (experimental)","ブラウザURLをコピー（実験版）"),"copyOBS").isEnabled = broadcast.url != nil
+        item(obs,tr("미디어 소스 주소 복사","Copy Media Source URL","メディアソースURLをコピー"),"mediaOBS").isEnabled = broadcast.url != nil
         let people = group(tr("캐릭터","Character","キャラクター")+" · "+label(members.first{$0.id==id}!.name))
         func nested(_ parent:NSMenu,_ title:String) -> NSMenu {
             let entry = parent.addItem(withTitle:title,action:nil,keyEquivalent:"")
@@ -326,6 +346,19 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc func choose(_ sender:NSMenuItem) {
         guard let key = sender.representedObject as? String else { return }
         switch key {
+        case "settings":
+            editingPoint = true;panel.orderOut(nil);broadcast.clear()
+            do { try Preferences(self).run(self) } catch { _ = showNotice("Stella Cursor",error.localizedDescription) }
+            editingPoint = false
+        case "lowMemory":
+            defaults.set(!low,forKey:"lowMemory");pack.configureCache();restartTimer()
+        case "obs":
+            if broadcast.running { broadcast.stop() }
+            else { do { try broadcast.start() } catch { _ = showNotice("OBS",error.localizedDescription) } }
+        case "mediaOBS":
+            if let url=broadcast.url { NSPasteboard.general.clearContents();NSPasteboard.general.setString(url+"live.png",forType:.string) }
+        case "copyOBS":
+            if let url = broadcast.url { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(url,forType:.string) }
         case "pointAll": point.save(id,all:true)
         case "point:0","point:1","point:2":
             ClickPoint(Int(key.suffix(1)) ?? 0).save(id)
@@ -348,8 +381,9 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
         case "update": checkUpdate()
         case "reset":
             if showNotice(tr("설정 초기화","Reset preferences","設定のリセット"),tr("로그인 항목은 유지하고 앱 설정을 초기화할까요?","Reset preferences and keep the login item unchanged?","ログイン項目を残してアプリの設定をリセットしますか？"),follow:tr("초기화","Reset","リセット")) {
-                for k in ["member","size","language","visits","reduced","typing","effects","voice","guideSeen","shuffle","minutes","excludedMembers","remaining","showGuests"] { defaults.removeObject(forKey:k) }
+                for k in ["lowMemory","member","size","language","visits","reduced","typing","effects","voice","guideSeen","shuffle","minutes","excludedMembers","remaining","showGuests"] { defaults.removeObject(forKey:k) }
                 defaults.removeObject(forKey:"clickPoints")
+                broadcast.stop();pack.configureCache();restartTimer()
                 schedule()
                 id = "mashiro"; sounds.removeAll(); updateKeys()
             }
@@ -417,9 +451,10 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
         point = ClickPoint.read(id)
         motion = Motion(); last = []
     }
+
     func verify() throws {
         guard status.button?.image != nil, Bundle.main.url(forResource:"AppIcon",withExtension:"icns") != nil,
-              parseVersion("0.62") == currentVersion, parseVersion("0.62.1") != nil,
+              parseVersion("0.66") == currentVersion, parseVersion("0.66.1") != nil,
               parseVersion("https://example.com") == nil, status.menu?.items.contains(where:{$0.submenu?.items.count == 7}) == true
               else { throw PackError.invalid("release checks") }
         try pack.verify()
@@ -457,6 +492,12 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         }
         guard checked == 140 else { throw PackError.invalid("reach count") }
+        let settings = try Preferences(self)
+        settings.preset.selectItem(at:2);settings.pick()
+        guard settings.editor.value == ClickPoint(2),settings.toggles.count == 6 else { throw PackError.invalid("settings preview") }
+        settings.editor.place(settings.editor.foot)
+        guard settings.preset.indexOfSelectedItem==3 else { throw PackError.invalid("custom point") }
+        print("PASS settings preview")
         print("PASS 140 upper-left frames, settings, editor and drag")
         select("id:mashiro"); select("point:0"); select("pointAll")
         select("showGuests")
@@ -476,7 +517,7 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         select("id:mashiro")
         print("PASS guest visibility, shuffle, fallback")
-        guard members.count == 16, panel.ignoresMouseEvents, status.menu?.items[1].submenu?.items.count == visibleIDs.count+4 else { throw PackError.invalid("menu") }
+        guard members.count == 16, panel.ignoresMouseEvents, status.menu?.items.first(where:{$0.title.hasPrefix(tr("캐릭터","Character","キャラクター")+" · ")})?.submenu?.items.count == visibleIDs.count+4 else { throw PackError.invalid("menu") }
         for m in members {
             id = m.id
             guard memberNames[m.name] != nil else { throw PackError.invalid(m.id) }

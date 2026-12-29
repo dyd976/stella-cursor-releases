@@ -33,7 +33,13 @@ final class Resources {
                   pair[0] <= end-size-pair[1] else { throw PackError.invalid(path) }
         }
         strideClips = try JSONDecoder().decode([String:[[Int]]].self, from: load("StrideClips.json"))
-        cache.totalCostLimit = 80 * 1024 * 1024
+        configureCache()
+    }
+    func configureCache() {
+        cache.removeAllObjects()
+        let low = defaults.bool(forKey:"lowMemory")
+        cache.countLimit = low ? 2:6
+        cache.totalCostLimit = (low ? 14:40) * 1024 * 1024
     }
     func load(_ path: String) throws -> Data {
         guard let item = entries[path] else { throw PackError.invalid(path) }
