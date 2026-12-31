@@ -8,6 +8,7 @@ namespace StellaCursor {
         internal static readonly string[] Codes={"auto","ko","en","ja"};
         internal static readonly string[] Names={"","한국어","English","日本語"};
         static int language;
+        internal static string Code {get{return Codes[language==0?Resolve("auto",SystemCode):language];}}
         internal static string Normalize(string value){
             return System.Array.IndexOf(Codes,value)>0?value:"auto";
         }
@@ -60,8 +61,23 @@ namespace StellaCursor {
             {"멤버와 소리, 크기, 로그인 시 자동 실행을 설정하거나 일시 정지하고 종료할 수 있어요.",new[]{"Change characters, sounds, size or sign-in settings. You can also pause or quit here.","メンバー、サウンド、サイズ、自動起動の設定や、一時停止と終了ができます。"}},
             {"휠을 굴리거나 좌우로 살살 흔들어 보세요. 잠시 멈추면 팬캐릭터가 찾아와요.",new[]{"Try scrolling or moving gently from side to side. A mascot visits when you pause.","スクロールしたり、左右に優しく揺らしたりしてみましょう。待っているとマスコットが遊びに来ます。"}},
             {"비공식 팬 프로젝트 · 캐릭터 권리는 각 권리자에게 있습니다",new[]{"Unofficial fan project · Character rights belong to their respective owners","非公式ファンプロジェクト · キャラクターの権利は各権利者に帰属します"}},
-            {"업데이트 확인을 선택할 때만 프로젝트 사이트에서 버전 번호를 조회합니다. 입력 내용은 전송하지 않습니다.",new[]{"The version number is requested from the project site only when you check for updates. Typed text is never sent.","更新を確認した時だけ配布サイトからバージョン番号を取得します。入力内容は送信しません。"}},
+            {"업데이트",new[]{"Updates","アップデート"}},
+            {"시작할 때 업데이트 확인",new[]{"Check for updates on startup","起動時に更新を確認"}},
+            {"시작할 때 업데이트를 확인합니다. 설정에서 끌 수 있으며 설치 전에 동의를 받습니다.",new[]{"Startup checks can be disabled in Settings. Installation requires approval.","起動時の更新確認は設定でオフにできます。インストールには同意が必要です。"}},
+            {"설치 전에 변경 내역을 확인하고 직접 승인합니다. 건너뛴 버전도 트레이의 업데이트 확인에서 다시 볼 수 있습니다.",new[]{"Review changes before installing. Use Check for updates in the tray to see skipped versions again.","インストール前に変更内容を確認できます。スキップしたバージョンもトレイの「更新を確認」から再表示できます。"}},
+            {"이번 버전 건너뛰기",new[]{"Skip this version","このバージョンをスキップ"}},
+            {"지금 업데이트",new[]{"Update now","今すぐ更新"}},
+            {"나중에",new[]{"Later","後で"}},
+            {"다운로드 중",new[]{"Downloading","ダウンロード中"}},
+            {"파일 확인 중",new[]{"Verifying files","ファイルを確認中"}},
+            {"설치를 완료하면 커서가 다시 시작됩니다.",new[]{"Stella Cursor will restart after installation.","インストール後にアプリが再起動します。"}},
+            {"설치 승인을 확인할 수 없어 업데이트를 중단했습니다.",new[]{"Update stopped. The release could not be verified.","配布の承認を確認できないため、更新を中止しました。"}},
+            {"업데이트를 완료하지 못했습니다. 기존 버전을 유지합니다.",new[]{"Update failed. Your current version is unchanged.","更新できませんでした。現在のバージョンを維持します。"}},
+            {"업데이트에 실패해 기존 버전을 다시 실행했습니다.",new[]{"Update failed. Restarted the previous version.","更新に失敗したため以前のバージョンを起動しました。"}},
+            {"업데이트에 실패했습니다. 설치 파일로 복구해 주세요.",new[]{"Update failed. Please repair using the installer.","更新に失敗しました。インストーラーで復旧してください。"}},
             {"새 버전이 있습니다. 다운로드 페이지를 열까요?",new[]{"An update is available. Open the download page?","更新があります。ダウンロードページを開きますか？"}},
+            {"업데이트 도우미를 사용할 수 없어 현재 버전을 유지합니다.",new[]{"The update helper is unavailable. Your current version will keep running.","更新ツールを使用できないため、現在のバージョンを引き続き使用します。"}},
+            {"수동 설치를 위해 공식 다운로드 페이지를 열까요?",new[]{"Open the official download page to install the update manually?","手動で更新するために公式ダウンロードページを開きますか？"}},
             {"최신 버전입니다.",new[]{"You are up to date.","最新バージョンです。"}},
             {"업데이트를 확인할 수 없습니다. 연결을 확인하고 다시 시도해 주세요.",new[]{"Could not check for updates. Check your connection and try again.","更新を確認できません。接続を確認して再試行してください。"}},
             {"브라우저에서 열어 주세요.",new[]{"Open in your browser.","ブラウザーで開いてください。"}},

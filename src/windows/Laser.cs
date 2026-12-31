@@ -45,14 +45,17 @@ namespace StellaCursor {
         string last="off";
         bool failed;
         public static readonly Color[] Colors={Color.FromArgb(255,35,93),Color.FromArgb(0,166,244),Color.FromArgb(146,76,255),Color.FromArgb(0,190,134)};
-        internal static string Command(Settings cfg,double scale,bool detached,Motion m){
+        internal static string Command(Settings cfg,double scale,bool detached,Motion m,string member=null){
             if(cfg.pointerMode!=0)return "off";
-            if(!detached&&m.Drag==DragKind.None&&m.State!=Act.Impact)
-                return cfg.tipMarker?(cfg.arrowTip?"pin ":"tip ")+Math.Max(4,Math.Min(24,(int)Math.Round(cfg.tipSize*scale)))+" "+cfg.dotColor:"hidden";
+            if(!detached&&m.Drag==DragKind.None&&m.State!=Act.Impact){
+                if(!cfg.tipMarker)return "hidden";
+                Point dir=cfg.PointFor(member??cfg.character).Direction;
+                return (cfg.arrowTip?"pin ":"tip ")+TipPixels(cfg.tipSize,scale)+" "+cfg.dotColor+" "+dir.X+" "+dir.Y;
+            }
             return Math.Max(3,(int)Math.Round(cfg.dotSize*scale))+" "+cfg.dotColor;
         }
-        public void Update(Settings cfg,double scale,bool detached,Motion m){
-            Send(Command(cfg,scale,detached,m));
+        public void Update(Settings cfg,double scale,bool detached,Motion m,string member){
+            Send(Command(cfg,scale,detached,m,member));
         }
         public void ThemeChanged(){
             if(last=="off"||failed)return;
@@ -139,7 +142,7 @@ namespace StellaCursor {
         }
         // Shell flyouts can sit above normal topmost windows. Compose a native
         // cursor once per pack/size instead of fighting the shell for z-order.
-        internal static string PanelCommand(Atlas rest,int size,int color,ClickPoint point=null){
+        internal static string PanelCommand(Atlas rest,int size,int color,ClickPoint point=null,string tail=null){
             int n=(size+16+7)&~7;
             int x=n/2,y=n-6;
             if(point!=null&&point.mode!=0){
@@ -152,7 +155,17 @@ namespace StellaCursor {
                     float scale=(float)size/Math.Max(f.w,f.h);
                     g.InterpolationMode=System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
                     g.PixelOffsetMode=System.Drawing.Drawing2D.PixelOffsetMode.HighQuality;
-                    g.DrawImage(rest.Picture,new RectangleF((n-f.w*scale)/2,n-15-f.h*scale,f.w*scale,f.h*scale),
+                    var box=new RectangleF((n-f.w*scale)/2,n-15-f.h*scale,f.w*scale,f.h*scale);
+                    if(tail!=null){
+                        // Fit the silhouette inside the native 224px limit without moving the hotspot.
+                        var state=g.Save();
+                        g.TranslateTransform(n/2f,0);
+                        g.ScaleTransform(Math.Min(1f,(n/2f-2)*110/(80*size)),1);
+                        g.TranslateTransform(-n/2f,0);
+                        Tails.Draw(g,tail,box,"rest",0,0,true,0);
+                        g.Restore(state);
+                    }
+                    g.DrawImage(rest.Picture,box,
                         new Rectangle(f.x,f.y,f.w,f.h),GraphicsUnit.Pixel);
                     g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
                     g.FillEllipse(Brushes.Black,x-5,y-5,10,10);
@@ -176,32 +189,51 @@ namespace StellaCursor {
         }
         // The native hotspot stays on the top-left vertex even between overlay frames.
         // Paint inside the hotspot, including the antialiasing fringe. Never shift the OS click.
-        internal static Bitmap TipImage(int size,Color color,bool arrow){
+        internal static int TipPixels(int size,double scale){
+            return Math.Max(4,Math.Min(24,(int)Math.Round(size*scale)));
+        }
+        // Build both previews and native cursors from the same vertices and hotspot.
+        internal static Bitmap TipImage(int size,Color color,bool arrow,Point dir,out Point hot){
             int n=Math.Max(32,(size+15)&~7);
-            var image=new Bitmap(n,n,System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
+            hot=new Point(dir.X==0?n/2:dir.X<0?2:n-3,dir.Y==0?n/2:dir.Y<0?2:n-3);
+            var image=new Bitmap(n,n,PixelFormat.Format32bppPArgb);
+            bool axial=dir.X==0||dir.Y==0;
+            float unit=size*(axial?0.70710678f:0.5f);
+            Point tip=hot;
+            // Project the original diagonal marker onto inward and perpendicular axes.
+            Func<float,float,PointF> vertex=delegate(float a,float b){
+                float along=(a+b)*unit,across=(a-b)*unit;
+                return new PointF(tip.X-dir.X*along-dir.Y*across,tip.Y-dir.Y*along+dir.X*across);
+            };
             using(var g=Graphics.FromImage(image)){
                 g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-                g.SetClip(new Rectangle(2,2,n-2,n-2));
+                g.SetClip(new Rectangle(2,2,n-4,n-4));
                 PointF[] points=arrow
-                    ?new[]{new PointF(2,2),new PointF(2+size,2+size*.54f),new PointF(2+size*.56f,2+size*.56f),new PointF(2+size*.54f,2+size)}
-                    :new[]{new PointF(2,2),new PointF(2+size,2+size*.28f),new PointF(2+size*.28f,2+size)};
+                    ?new[]{vertex(0,0),vertex(1,.54f),vertex(.56f,.56f),vertex(.54f,1)}
+                    :new[]{vertex(0,0),vertex(1,.28f),vertex(.28f,1)};
                 using(var fill=new SolidBrush(Color.FromArgb(235,(color.R+255)/2,(color.G+255)/2,(color.B+255)/2)))
                 using(var rim=new Pen(Color.FromArgb(218,49,39,46),Math.Max(1f,size*.12f))){
                     rim.LineJoin=System.Drawing.Drawing2D.LineJoin.Round;
                     g.DrawPolygon(rim,points);g.FillPolygon(fill,points);
                 }
             }
-            image.SetPixel(2,2,Color.FromArgb(49,39,46));
-            image.SetPixel(3,3,Color.White);
+            // The rounded outline must not widen the outermost pixel into a flat edge.
+            if(axial)for(int i=0;i<n;i++){
+                if(dir.X==0)image.SetPixel(i,hot.Y,Color.Transparent);
+                else image.SetPixel(hot.X,i,Color.Transparent);
+            }
+            image.SetPixel(hot.X,hot.Y,Color.FromArgb(49,39,46));
+            image.SetPixel(hot.X-dir.X,hot.Y-dir.Y,Color.White);
             return image;
         }
-        internal static IntPtr MakeTip(int size,Color color,bool arrow=false){
-            using(var image=TipImage(size,color,arrow)){
+        internal static IntPtr MakeTip(int size,Color color,bool arrow,Point dir){
+            Point hot;
+            using(var image=TipImage(size,color,arrow,dir,out hot)){
                 int n=image.Width;
                 var data=image.LockBits(new Rectangle(0,0,n,n),System.Drawing.Imaging.ImageLockMode.ReadOnly,image.PixelFormat);
                 var pixels=new byte[n*n*4];
                 try{Marshal.Copy(data.Scan0,pixels,0,pixels.Length);}finally{image.UnlockBits(data);}
-                return ColorCursor(n,2,2,pixels);
+                return ColorCursor(n,hot.X,hot.Y,pixels);
             }
         }
         static IntPtr ColorCursor(int n,int x,int y,byte[] bytes){
@@ -281,15 +313,17 @@ namespace StellaCursor {
                         bool arrow=cmd.StartsWith("pin ",StringComparison.Ordinal);
                         bool tip=arrow||cmd.StartsWith("tip ",StringComparison.Ordinal);
                         bool hidden=cmd=="hidden",panel=cmd.StartsWith("panel ",StringComparison.Ordinal);
-                        int size=0,index=0;
+                        int size=0,index=0,dx=0,dy=0;
                         if(!hidden&&!panel){
                             var fields=(tip?cmd.Substring(4):cmd).Split(' ');
-                            if(fields.Length!=2||!int.TryParse(fields[0],out size)||!int.TryParse(fields[1],out index))return 1;
+                            if(fields.Length!=(tip?4:2)||!int.TryParse(fields[0],out size)||!int.TryParse(fields[1],out index))return 1;
+                            if(tip&&(size<4||size>24||!int.TryParse(fields[2],out dx)||!int.TryParse(fields[3],out dy)||
+                                dx < -1||dx>1||dy < -1||dy>1||(dx==0&&dy==0)))return 1;
                             if(size<2||size>64||index<0||index>=Colors.Length)return 1;
                         }
                         if(saved==IntPtr.Zero)saved=SaveArrow();
                         if(saved==IntPtr.Zero)return 1;
-                        IntPtr dot=tip?MakeTip(size,Colors[index],arrow):panel?MakePanel(cmd):hidden?MakeHidden():MakeDot(size,Colors[index]);
+                        IntPtr dot=tip?MakeTip(size,Colors[index],arrow,new Point(dx,dy)):panel?MakePanel(cmd):hidden?MakeHidden():MakeDot(size,Colors[index]);
                         if(dot==IntPtr.Zero||!SetSystemCursor(dot,Arrow))return 1;
                     }
                 }
@@ -299,7 +333,7 @@ namespace StellaCursor {
         }
         internal static void CheckDot(){
             foreach(int size in new[]{4,5,6,8,10,20}){
-                var tip=MakeTip(size,Colors[0]);
+                var tip=MakeTip(size,Colors[0],false,new Point(-1,1));
                 if(tip==IntPtr.Zero)throw new Exception("Triangle creation failed");
                 if(Transparent(tip))throw new Exception("Visible tip detected as blank");
                 DestroyCursor(tip);

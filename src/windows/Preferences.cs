@@ -62,6 +62,14 @@ namespace StellaCursor {
             tab=Page("OBS");
             obs=Toggle(tab,"브라우저 소스 사용",running,null);
             var note=new Label{Text=T("적용 후 트레이 → OBS → 주소 복사를 선택하세요. OBS 브라우저 소스에 붙여 넣고 주 화면과 같은 비율로 맞춰주세요. 주소는 켤 때마다 바뀌며 외부에 공유하지 마세요.")};note.SetBounds(18,64,350,190);tab.Controls.Add(note);
+            var project=new LinkLabel{Text=Support.Notice("credit")+"  ·  "+Support.Notice("title"),AutoSize=true,TabStop=true};
+            project.Location=new Point(16,422);
+            project.LinkClicked+=delegate{Support.Project(0);};
+            Controls.Add(project);
+            tab=Page("업데이트");
+            Toggle(tab,"시작할 때 업데이트 확인",cfg.checkAtLaunch,v=>cfg.checkAtLaunch=v);
+            var help=new Label{Text=T("설치 전에 변경 내역을 확인하고 직접 승인합니다. 건너뛴 버전도 트레이의 업데이트 확인에서 다시 볼 수 있습니다.")};
+            help.SetBounds(18,64,350,190);tab.Controls.Add(help);
             var ok=new Button{Text=T("적용"),DialogResult=DialogResult.OK};
             var cancel=new Button{Text=T("취소"),DialogResult=DialogResult.Cancel};
             ok.SetBounds(484,414,108,32);cancel.SetBounds(600,414,108,32);
@@ -123,12 +131,16 @@ namespace StellaCursor {
             g.DrawLine(Pens.SlateGray,x-12*u,y,x-3*u,y);
             g.DrawLine(Pens.SlateGray,x,y-12*u,x,y-3*u);
             if(!tip.Enabled)return;
-            using(var marker=Laser.TipImage(Math.Min(24,(int)Math.Round((int)tip.Value*u)),Laser.Colors[color.SelectedIndex],shape.SelectedIndex==1)){
-                g.DrawImageUnscaled(marker,x-2,y-2);
+            Point hot,dir=point.Direction;
+            int pixels=Laser.TipPixels((int)tip.Value,u);
+            using(var marker=Laser.TipImage(pixels,Laser.Colors[color.SelectedIndex],shape.SelectedIndex==1,dir,out hot)){
+                g.DrawImageUnscaled(marker,x-hot.X,y-hot.Y);
                 g.InterpolationMode=InterpolationMode.NearestNeighbor;g.PixelOffsetMode=PixelOffsetMode.Half;
-                int mx=(int)(108*u),my=(int)(260*u);
-                g.DrawLine(Pens.SlateGray,mx-36*u,my,mx-2*u,my);g.DrawLine(Pens.SlateGray,mx,my-20*u,mx,my-2*u);
-                g.DrawImage(marker,new Rectangle(mx-8,my-8,marker.Width*4,marker.Height*4),0,0,marker.Width,marker.Height,GraphicsUnit.Pixel);
+                int mx=(int)(136*u)+dir.X*pixels*2,my=(int)(264*u)+dir.Y*pixels*2;
+                int sx=dir.X>0?1:-1,sy=dir.Y>0?1:-1;
+                g.DrawLine(Pens.SlateGray,mx+sx*30*u,my,mx+sx*3*u,my);
+                g.DrawLine(Pens.SlateGray,mx,my+sy*20*u,mx,my+sy*3*u);
+                g.DrawImage(marker,new Rectangle(mx-hot.X*4-2,my-hot.Y*4-2,marker.Width*4,marker.Height*4),0,0,marker.Width,marker.Height,GraphicsUnit.Pixel);
                 g.DrawString("4×",Font,Brushes.SlateGray,24*u,252*u);
             }
         }

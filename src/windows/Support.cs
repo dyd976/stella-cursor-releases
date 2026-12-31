@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: 2026 hpopeky
 // SPDX-License-Identifier: MIT
 using System;
-using System.ComponentModel;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
@@ -12,11 +11,64 @@ namespace StellaCursor {
     internal static class Support {
         internal const string Site="https://hpopeky.pages.dev/stella-cursor/";
         internal const string Issues="https://github.com/dyd976/stella-cursor-releases/issues/new";
-        internal const string Current="0.66";
-        static bool checking;
+        internal const string Current="0.74";
 
+        internal const string Guidelines="https://stellive.me/guideline";
+        internal const string Channel="https://www.youtube.com/@stellive_official/videos";
+        static readonly System.Collections.Generic.Dictionary<string,System.Collections.Generic.Dictionary<string,string>> notices=ReadNotices();
+        static System.Collections.Generic.Dictionary<string,System.Collections.Generic.Dictionary<string,string>> ReadNotices(){
+            using(var reader=new StreamReader(typeof(Support).Assembly.GetManifestResourceStream("Stella.Notices")))
+                return new System.Web.Script.Serialization.JavaScriptSerializer().Deserialize<System.Collections.Generic.Dictionary<string,System.Collections.Generic.Dictionary<string,string>>>(reader.ReadToEnd());
+        }
+        internal static string Notice(string key){return notices[Locale.Code][key];}
+        static Control NoticeText(string key){
+            var body=new TextBox{Multiline=true,ReadOnly=true,ScrollBars=ScrollBars.Vertical,WordWrap=true,
+                BorderStyle=BorderStyle.None,BackColor=Color.White,Dock=DockStyle.Fill,
+                Text=Notice(key).Replace("\n",Environment.NewLine)};
+            body.Select(0,0);
+            return body;
+        }
+        internal static Form ProjectWindow(int index){
+            var dialog=new Form{Text=Edition.Title+"  ·  "+Notice("title"),StartPosition=FormStartPosition.CenterScreen,
+                AutoScaleDimensions=new SizeF(96,96),AutoScaleMode=AutoScaleMode.Dpi,Font=SystemFonts.MessageBoxFont,
+                ClientSize=new Size(564,440),MinimumSize=new Size(470,410),BackColor=Color.White,MaximizeBox=false,TopMost=true};
+            var tabs=new TabControl{Dock=DockStyle.Fill};
+            var foot=new FlowLayoutPanel{Dock=DockStyle.Bottom,Height=48,FlowDirection=FlowDirection.RightToLeft,Padding=new Padding(7)};
+            var close=new Button{Text=Notice("close"),DialogResult=DialogResult.Cancel,AutoSize=true};
+            foot.Controls.Add(close);dialog.CancelButton=close;
+            dialog.Controls.Add(tabs);dialog.Controls.Add(foot);
+            foreach(string name in new[]{"title","privacy","terms"}){
+                var page=new TabPage(Notice(name)){BackColor=Color.White,AutoScroll=true,Padding=new Padding(16)};
+                tabs.TabPages.Add(page);
+                if(name!="title"){
+                    page.Controls.Add(NoticeText(name=="privacy"?"policy":"agreement"));continue;
+                }
+                var flow=new FlowLayoutPanel{FlowDirection=FlowDirection.TopDown,WrapContents=false,Dock=DockStyle.Fill,AutoScroll=true};
+                page.Controls.Add(flow);
+                string[] keys={"credit","summary","rights","guide","videos","warning","contact"};
+                foreach(string key in keys){
+                    string url=key=="guide"?Guidelines:key=="videos"?Channel:key=="contact"?Issues:null;
+                    Label lbl;
+                    if(url==null)lbl=new Label();
+                    else{
+                        var link=new LinkLabel{TabStop=true};
+                        link.LinkClicked+=delegate{Open(url);};
+                        lbl=link;
+                    }
+                    lbl.Text=Notice(key);lbl.AutoSize=true;lbl.UseMnemonic=false;
+                    lbl.MaximumSize=new Size(470,0);lbl.Margin=new Padding(2,3,2,10);
+                    flow.Controls.Add(lbl);
+                }
+                flow.Resize+=delegate{foreach(Control item in flow.Controls)item.MaximumSize=new Size(Math.Max(180,flow.ClientSize.Width-25),0);};
+            }
+            tabs.SelectedIndex=index;
+            return dialog;
+        }
+        internal static void Project(int index){
+            using(var dialog=ProjectWindow(index))dialog.ShowDialog();
+        }
         internal static void Open(string url){
-            if(url!=Site && url!=Issues && url!=Site+"#privacy")return;
+            if(url!=Site && url!=Issues && url!=Guidelines && url!=Channel)return;
             try{Process.Start(new ProcessStartInfo(url){UseShellExecute=true});}
             catch(Exception){MessageBox.Show(Locale.T("브라우저에서 열어 주세요.")+"\n"+url,"Stella Cursor");}
         }
@@ -27,7 +79,7 @@ namespace StellaCursor {
             Version parsed=new Version(v);
             return new Version(parsed.Major,parsed.Minor,Math.Max(0,parsed.Build));
         }
-        static Version Fetch(){
+        internal static Version Fetch(){
             // The framework compiler targets legacy TLS defaults without an app.config.
             ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
             var request=(HttpWebRequest)WebRequest.Create(Site+"version.txt");
@@ -42,22 +94,6 @@ namespace StellaCursor {
                 }
             }
         }
-        internal static void Check(Form owner){
-            if(checking)return;
-            checking=true;
-            var worker=new BackgroundWorker();
-            worker.DoWork+=delegate(object sender,DoWorkEventArgs e){e.Result=Fetch();};
-            worker.RunWorkerCompleted+=delegate(object sender,RunWorkerCompletedEventArgs e){
-                worker.Dispose();checking=false;
-                if(owner.IsDisposed||owner.Disposing)return;
-                string title=Locale.T("업데이트 확인");
-                var v=e.Error==null?e.Result as Version:null;
-                if(v==null){MessageBox.Show(Locale.T("업데이트를 확인할 수 없습니다. 연결을 확인하고 다시 시도해 주세요."),title);return;}
-                if(v<=Parse(Current)){MessageBox.Show(Locale.T("최신 버전입니다.")+" (v"+Current+")",title);return;}
-                if(MessageBox.Show("v"+Current+" → v"+v.ToString(v.Build==0?2:3)+"\n\n"+Locale.T("새 버전이 있습니다. 다운로드 페이지를 열까요?"),title,MessageBoxButtons.YesNo,MessageBoxIcon.Information)==DialogResult.Yes)Open(Site);
-            };
-            worker.RunWorkerAsync();
-        }
         internal static void Guide(bool about){
             using(var appIcon=Icon.ExtractAssociatedIcon(Application.ExecutablePath))
             using(var dialog=new Form{Text=Edition.Title+" · "+Locale.T(about?"프로그램 정보":"사용 방법"),
@@ -71,7 +107,7 @@ namespace StellaCursor {
                 dialog.Controls.Add(box);
                 box.Controls.Add(new PictureBox{Image=image,SizeMode=PictureBoxSizeMode.Zoom,Size=new Size(42,42)});
                 box.Controls.Add(new Label{Text=Edition.Title+"  v"+Current,Font=titleFont,AutoSize=true,Margin=new Padding(0,8,0,12)});
-                string[] lines=about?new[]{"Hpopeky",Locale.T("비공식 팬 프로젝트 · 캐릭터 권리는 각 권리자에게 있습니다"),Locale.T("업데이트 확인을 선택할 때만 프로젝트 사이트에서 버전 번호를 조회합니다. 입력 내용은 전송하지 않습니다.")}:
+                string[] lines=about?new[]{Notice("credit"),Notice("summary"),Notice("rights"),Locale.T("시작할 때 업데이트를 확인합니다. 설정에서 끌 수 있으며 설치 전에 동의를 받습니다.")}:
                     new[]{Locale.T("작업 표시줄 알림 영역에서 별과 포인터 아이콘을 우클릭하세요. 숨겨져 있다면 ∧를 눌러 보세요."),
                     Locale.T("멤버와 소리, 크기, 로그인 시 자동 실행을 설정하거나 일시 정지하고 종료할 수 있어요."),
                     Locale.T("휠을 굴리거나 좌우로 살살 흔들어 보세요. 잠시 멈추면 팬캐릭터가 찾아와요.")};

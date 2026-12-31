@@ -51,3 +51,7 @@
 !/src/windows/Preferences.cs
 
 !/LICENSE
+!/src/windows/Update.cs
+!/src/windows/UpdateHost.cs
+!/src/windows/UpdateDialog.cs
+!/src/windows/UpdaterMain.cs

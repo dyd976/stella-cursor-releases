@@ -28,9 +28,24 @@ namespace StellaCursor {
             x=Math.Max(-80,Math.Min(80,x));y=Math.Max(-18,Math.Min(130,y));
         }
         [ScriptIgnore] public bool Upper {get{return mode==2||mode==3&&x>=28&&y>=78;}}
+        // Stored offsets move the sprite, so the click is at (-x,-y).
+        // The center line is 10 units right of the left paw, halfway to the upper preset.
+        [ScriptIgnore] public Point Direction {get{
+            if(mode==0)return new Point(-1,1);
+            if(mode==1)return new Point(0,1);
+            if(mode==2)return new Point(-1,-1);
+            int dx=-x-10,dy=56-y;
+            if(dx==0&&dy==0)return new Point(0,-1);
+            // Quantize to the closest of eight directions (tan 22.5 degrees).
+            const double boundary=0.414213562373095;
+            return new Point(Math.Abs(dx)<Math.Abs(dy)*boundary?0:Math.Sign(dx),
+                             Math.Abs(dy)<Math.Abs(dx)*boundary?0:Math.Sign(dy));
+        }}
         public Point Shift(double scale){return new Point((int)Math.Round(x*scale),(int)Math.Round(y*scale));}
     }
     public sealed class Settings {
+        public bool checkAtLaunch=true;
+        public string skippedUpdate="";
         public bool lowMemory,arrowTip;
         public int tipSize=5;
         public ClickPoint defaultPoint=new ClickPoint();
@@ -597,7 +612,7 @@ namespace StellaCursor {
             int size=PanelPixels(cfg,dpi);
             var point=cfg.PointFor(Model.id);
             if(panelCursor==null||panelSize!=size||panelColor!=cfg.dotColor||panelPoint!=point){
-                panelCursor=Laser.PanelCommand(bank["rest"],size,cfg.dotColor,point);
+                panelCursor=Laser.PanelCommand(bank["rest"],size,cfg.dotColor,point,Model.TailFor("rest",0,0));
                 panelPoint=point;
                 panelSize=size;panelColor=cfg.dotColor;
             }
@@ -1466,9 +1481,11 @@ namespace StellaCursor {
             var help=Section(menu,"help",Locale.T("도움말 및 업데이트"));
             help.Items.Add(Locale.T("사용 방법")).Click+=delegate{Support.Guide(false);};
             help.Items.Add(Locale.T("프로그램 정보")).Click+=delegate{Support.Guide(true);};
-            help.Items.Add(Locale.T("업데이트 확인")).Click+=delegate{Support.Check(this);};
+            help.Items.Add(Locale.T("업데이트 확인")).Click+=delegate{UpdateDialog.Check(this,cfg,false);};
             help.Items.Add(Locale.T("프로젝트 페이지")).Click+=delegate{Support.Open(Support.Site);};
-            help.Items.Add(Locale.T("개인정보 안내")).Click+=delegate{Support.Open(Support.Site+"#privacy");};
+            help.Items.Add(Support.Notice("title")).Click+=delegate{Support.Project(0);};
+            help.Items.Add(Support.Notice("privacy")).Click+=delegate{Support.Project(1);};
+            help.Items.Add(Support.Notice("terms")).Click+=delegate{Support.Project(2);};
             help.Items.Add(Locale.T("버그 제보")).Click+=delegate{Support.Open(Support.Issues);};
             var advanced=Section(menu,"advanced",Locale.T("고급 설정"));
             advanced.Items.Add(Edition.Title+" v"+Support.Current).Enabled=false;
@@ -1646,7 +1663,7 @@ namespace StellaCursor {
             lastSize=visualScale*size;
             fitFrame=motion.Drag==DragKind.None&&motion.State!=Act.Impact;
             var fitted=Fit(p,true);
-            laser.Update(cfg,normalized,body.Detached||fitted.X!=p.X||fitted.Y!=p.Y,motion);
+            laser.Update(cfg,normalized,body.Detached||fitted.X!=p.X||fitted.Y!=p.Y,motion,sprites.Model.id);
             if(laser.Failed&&!warned){
                 warned=true;tray.ShowBalloonTip(3000,"Stella Cursor",Locale.T("레이저 적용 실패. Windows 포인터를 유지합니다."),ToolTipIcon.Warning);
             }
@@ -1703,6 +1720,9 @@ namespace StellaCursor {
             }
             if(drag)underline.Presented(motion,clock.Elapsed.TotalSeconds,latest);
         }
+        internal void CheckOnLaunch(){
+            if(cfg.checkAtLaunch)UpdateDialog.Check(this,cfg,true);
+        }
         protected override void OnFormClosed(FormClosedEventArgs e){dying=true;if(broadcast!=null)broadcast.Dispose();if(pendingBank!=null)pendingBank.Dispose();timer.Stop();popups.Dispose();typingInput.Dispose();laser.Dispose();if(mouseHook!=IntPtr.Zero)Native.UnhookWindowsHookEx(mouseHook);tray.Visible=false;tray.Dispose();brand.Dispose();layer.Dispose();lines.Dispose();underline.Dispose();toy.Dispose();feedback.Dispose();sprites.Dispose();base.OnFormClosed(e);}
     }
     internal static class LoginStart {
@@ -1748,7 +1768,9 @@ namespace StellaCursor {
                         try{new Settings().Save();}catch(Exception){MessageBox.Show(Locale.T("설정을 저장하지 못했습니다. 디스크 여유 공간과 폴더 권한을 확인해 주세요."));}
                     }
                     Laser.RecoverArrow();
-                    Application.Run(new Overlay(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"assets"),aware));
+                    var main=new Overlay(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"assets"),aware);
+                    main.Shown+=delegate{main.CheckOnLaunch();};
+                    Application.Run(main);
                 }catch(Exception){MessageBox.Show(Locale.T("앱을 다시 시작해 주세요. 문제가 계속되면 최신 설치 파일로 다시 설치해 주세요."),Locale.T("Stella Cursor 실행 실패"),MessageBoxButtons.OK,MessageBoxIcon.Error);}
             }
         }

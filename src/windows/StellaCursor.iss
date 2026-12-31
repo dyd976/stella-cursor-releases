@@ -1,6 +1,6 @@
 ; SPDX-FileCopyrightText: 2026 hpopeky
 ; SPDX-License-Identifier: MIT
-#define Version "0.66"
+#define Version "0.74"
 [Setup]
 AppId={{1CB70E4D-59F0-4E29-AFA9-E5468B9C35DB}
 AppName=Stella Cursor
@@ -43,6 +43,7 @@ japanese.DeleteFailed=設定ファイルを削除できませんでした。
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; Flags: unchecked
 [Files]
+Source: "{#Payload}\StellaUpdate.exe"; DestDir: "{app}\Updates\{#Version}"; Flags: ignoreversion
 Source: "{#Payload}\StellaCursor.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Payload}\README.txt"; DestDir: "{app}"; Flags: ignoreversion
 [Icons]
