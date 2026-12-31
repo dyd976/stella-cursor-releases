@@ -43,3 +43,7 @@ Windows sources include [reconstructed v0.60](windows-v0.60/) and [v0.66](window
 ## 日本語
 
 Windows のソースは[復元版 v0.60](windows-v0.60/)と[v0.66](windows/) です。配布版 v0.60 の新規インストールではタイピング反応と自動起動が初期状態で有効です。v0.66では両方とも初期状態で無効です。以前タイピング反応が有効で同意記録がない場合は再確認します。既存の自動起動設定は維持します。macOS のソースは [v0.66](macos/) です。画像・音声・リソースパック・鍵を除外しているため、配布ファイルをこのコードだけで再現することはできません。
+
+## 코드 라이선스
+
+[적용 범위와 에셋 제외 안내](../README.md#code-license-and-asset-rights) · [MIT 원문](../LICENSE)

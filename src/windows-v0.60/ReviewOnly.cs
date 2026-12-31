@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 hpopeky
+// SPDX-License-Identifier: MIT
 // Source review only. The artwork renderer and generated asset keys are private.
 namespace StellaCursor {
     internal static class Tails {

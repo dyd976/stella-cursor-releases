@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 hpopeky
+// SPDX-License-Identifier: MIT
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;

@@ -97,3 +97,19 @@ Windowsの新規インストールでは自動起動とタイピング反応は�
 dd5d100123644324bbfc43747a02dbd5be8acab303175d2ad3702cffac6afb70  StellaCursor-v0.66-Release-Windows.zip
 a32861715c686b3659b233ed032ada0f34cf9ee4b8fc6b2ace9f85b584ce1099  StellaCursor-v0.66-macOS-Beta.dmg
 ~~~
+
+## Code license and asset rights
+
+[MIT](LICENSE) applies only to original code by hpopeky marked with `SPDX-License-Identifier: MIT` under `src/windows/`, `src/windows-v0.60/` and `src/macos/`. Keep the copyright and license notice with copies and substantial portions of that code.
+
+Character designs, sprites, illustrations, audio, videos, icons, names, trademarks, data tables, private resource packs and third-party material are outside this grant. Their respective owners retain their rights. This license does not grant permission to redistribute complete application packages containing excluded materials.
+
+MIT는 소스 파일에 MIT 표시가 있는 hpopeky의 자체 작성 코드에만 적용됩니다. 캐릭터·그림·음성·영상·명칭·상표·데이터·리소스 팩·제3자 자료는 제외됩니다. 에셋이 포함된 배포본 전체에 대한 재배포 권한은 부여하지 않습니다.
+
+MIT は hpopeky が作成した MIT 表記のあるコードにのみ適用されます。キャラクター、画像、音声、動画、名称、商標、データ、リソースパック、第三者の素材およびこれらを含む配布物全体の権利は対象外です。
+
+## Code signing policy
+
+The current public Windows packages are unsigned. The macOS beta is not signed with an Apple Developer ID or notarized. No release is currently signed by SignPath Foundation. The public source snapshots support code review. They omit private resources and cannot reproduce the complete desktop packages.
+
+[hpopeky](https://github.com/dyd976) maintains the code, reviews changes and approves releases manually. The [privacy policy](https://hpopeky.pages.dev/stella-cursor/#privacy) describes the app's data handling. [Release checksums and scan reports](https://hpopeky.pages.dev/stella-cursor/#scan) are available separately.

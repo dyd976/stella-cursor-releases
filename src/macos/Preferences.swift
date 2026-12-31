@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 hpopeky
+// SPDX-License-Identifier: MIT
 import AppKit
 
 // Keep the preview independent from the menu's live model until Apply.

@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 hpopeky
+// SPDX-License-Identifier: MIT
 import AppKit
 
 let site = "https://hpopeky.pages.dev/stella-cursor/"

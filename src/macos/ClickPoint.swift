@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 hpopeky
+// SPDX-License-Identifier: MIT
 import AppKit
 
 // Character displacement relative to the left foot, in unscaled pose units.
