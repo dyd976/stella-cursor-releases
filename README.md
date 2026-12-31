@@ -1,4 +1,4 @@
-# Stella Cursor · Windows v0.75 · macOS Beta v0.66
+# Stella Cursor · Distribution paused / 배포 일시 보류
 
 > [!WARNING]
 > ⚠ VirusTotal · Setup 0/65 · ZIP 0/64 · StellaCursor.exe 3/67 · StellaUpdate.exe 6/70 · macOS v0.66 DMG 1/60. 오탐 여부는 확인되지 않았습니다. 다운로드 전에 파일별 결과를 확인하세요.
@@ -7,7 +7,14 @@
 >
 > ⚠ VirusTotal · Setup 0/65 · ZIP 0/64 · StellaCursor.exe 3/67 · StellaUpdate.exe 6/70 · macOS v0.66 DMG 1/60。誤検出かどうかは未確認です。ダウンロード前に各ファイルの結果をご確認ください。
 
-[Windows 10/11 · EXE](https://github.com/dyd976/stella-cursor-releases/releases/download/v0.75/StellaCursor-v0.75-Windows-Setup.exe) · [Windows · ZIP](https://github.com/dyd976/stella-cursor-releases/releases/download/v0.75/StellaCursor-v0.75-Release-Windows.zip) · [macOS 13+ Beta · DMG](https://github.com/dyd976/stella-cursor-releases/releases/download/v0.66/StellaCursor-v0.66-macOS-Beta.dmg) · [Demo](https://hpopeky.pages.dev/stella-cursor/) · [FAQ](https://hpopeky.pages.dev/stella-cursor/#help) · [Source](https://github.com/dyd976/stella-cursor-releases/tree/main/src)
+> **배포 일시 보류 / Distribution paused / 配布一時停止** (2026-12-31 KST)
+> 스텔라커서 캐릭터 에셋에 대한 2차 창작 가이드라인 적용 범위를 확인 중입니다. 신규 다운로드와 업데이트 제공, 웹 체험을 잠시 보류합니다. 기존 사용자 문의와 이용 안내는 유지합니다.
+>
+> New downloads, updates and the web demo are temporarily paused while we clarify the scope of the fan creation guidelines. Existing user support remains available.
+>
+> 二次創作ガイドラインの適用範囲を確認しているため、新規ダウンロード、更新配布、ウェブ体験を一時停止しています。既存ユーザー向けのサポートは継続します。
+
+[사용 안내 / Support](https://hpopeky.pages.dev/stella-cursor/) · [문의 / Issues](https://github.com/dyd976/stella-cursor-releases/issues) · [Source](https://github.com/dyd976/stella-cursor-releases/tree/main/src)
 
 ## 한국어
 
@@ -104,7 +111,7 @@ Windowsの新規インストールでは自動起動とタイピング反応は�
 
 ## VirusTotal
 
-[Windows v0.75 · VirusTotal JSON](https://github.com/dyd976/stella-cursor-releases/releases/download/v0.75/StellaCursor-v0.75-VirusTotal.json)
+Windows v0.75 · VirusTotal JSON (배포 보류 / paused)
 
 - [Windows Setup.exe · 0/65 · 2026-12-31 KST](https://www.virustotal.com/gui/file/7191f7681dc10d9e8f9dc26ff949a14092f0d890b5c15a2dbd0e8fda98e2a973)
 - [Windows ZIP · 0/64 · 2026-12-31 KST](https://www.virustotal.com/gui/file/07fbf6742934e765af71a6199b20fcc9689ab67138778898a5aea30287265b7e)
@@ -119,7 +126,7 @@ Windowsの新規インストールでは自動起動とタイピング反応は�
 
 ## SHA-256
 
-[Windows 10/11 · EXE](https://github.com/dyd976/stella-cursor-releases/releases/download/v0.75/StellaCursor-v0.75-Windows-Setup.exe.sha256) · [Windows · ZIP](https://github.com/dyd976/stella-cursor-releases/releases/download/v0.75/StellaCursor-v0.75-Release-Windows.zip.sha256) · [macOS 13+ Beta · DMG](https://github.com/dyd976/stella-cursor-releases/releases/download/v0.66/StellaCursor-v0.66-macOS-Beta.dmg.sha256)
+Windows 10/11 · EXE (배포 보류 / paused) · Windows · ZIP (배포 보류 / paused) · macOS 13+ Beta · DMG (배포 보류 / paused)
 
 ~~~text
 7191f7681dc10d9e8f9dc26ff949a14092f0d890b5c15a2dbd0e8fda98e2a973  StellaCursor-v0.75-Windows-Setup.exe
