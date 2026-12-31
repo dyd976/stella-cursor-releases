@@ -19,7 +19,7 @@ namespace StellaCursor {
         int row;
         static string T(string text){return Locale.T(text);}
         internal bool BroadcastEnabled {get{return obs.Checked;}}
-        internal Preferences(SpriteBank bank,Settings settings,bool running){
+        internal Preferences(SpriteBank bank,Settings settings,bool running,Laser laser=null){
             sprites=bank;cfg=settings;point=cfg.PointFor(bank.Model.id);
             Text="Stella Cursor  ·  "+T("설정");
             Font=SystemFonts.MessageBoxFont;StartPosition=FormStartPosition.CenterScreen;
@@ -70,6 +70,26 @@ namespace StellaCursor {
             Toggle(tab,"시작할 때 업데이트 확인",cfg.checkAtLaunch,v=>cfg.checkAtLaunch=v);
             var help=new Label{Text=T("설치 전에 변경 내역을 확인하고 직접 승인합니다. 건너뛴 버전도 트레이의 업데이트 확인에서 다시 볼 수 있습니다.")};
             help.SetBounds(18,64,350,190);tab.Controls.Add(help);
+            if(laser!=null){
+                tab=Page("커서 진단");
+                var explanation=new Label{Text=T("설정 창에서는 Windows 커서를 사용합니다. 아래 내용은 적용된 설정과 마지막 검사 결과입니다.")};
+                explanation.SetBounds(16,12,360,52);
+                var report=new TextBox{ReadOnly=true,Multiline=true,ScrollBars=ScrollBars.Vertical,Text=laser.Report(cfg)};
+                report.SetBounds(16,68,360,154);
+                var copy=new Button{Text=T("진단 복사")};
+                var reset=new Button{Text=T("커서 복구")};
+                copy.SetBounds(16,232,174,32);reset.SetBounds(202,232,174,32);
+                var result=new Label();result.SetBounds(16,272,360,48);
+                copy.Click+=delegate{
+                    try{Clipboard.SetText(report.Text);result.Text=T("복사했습니다.");}
+                    catch(System.Runtime.InteropServices.ExternalException){report.Focus();report.SelectAll();result.Text=T("Ctrl+C로 복사하세요.");}
+                };
+                reset.Click+=delegate{
+                    laser.Reset();report.Text=laser.Report(cfg);
+                    result.Text=T("설정 창을 닫으면 커서를 다시 적용합니다.");
+                };
+                tab.Controls.AddRange(new Control[]{explanation,report,copy,reset,result});
+            }
             var ok=new Button{Text=T("적용"),DialogResult=DialogResult.OK};
             var cancel=new Button{Text=T("취소"),DialogResult=DialogResult.Cancel};
             ok.SetBounds(484,414,108,32);cancel.SetBounds(600,414,108,32);
@@ -86,7 +106,7 @@ namespace StellaCursor {
             RefreshShape();
         }
         void RefreshShape(){
-            shape.Enabled=mode.SelectedIndex==0;
+            shape.Enabled=mode.SelectedIndex!=1;
             tip.Enabled=shape.Enabled&&shape.SelectedIndex!=2;
             view.Invalidate();
         }

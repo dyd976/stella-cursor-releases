@@ -11,7 +11,7 @@ using System.Web.Script.Serialization;
 [assembly: System.Reflection.AssemblyCopyright("© Hpopeky · Character rights belong to their respective owners")]
 [assembly: System.Reflection.AssemblyDescription("Stella Cursor · Unofficial fan project")]
 [assembly: System.Runtime.InteropServices.DefaultDllImportSearchPaths(System.Runtime.InteropServices.DllImportSearchPath.System32)]
-[assembly: System.Reflection.AssemblyVersion("0.74.0")]
+[assembly: System.Reflection.AssemblyVersion("0.75.0")]
 [assembly: System.Reflection.AssemblyProduct("Stella Cursor")]
 
 namespace StellaCursor {

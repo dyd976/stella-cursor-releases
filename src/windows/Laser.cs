@@ -38,15 +38,38 @@ namespace StellaCursor {
         }
     }
 
-    // Only the ordinary arrow is temporarily replaced. The OS retains hit testing
-    // and all other pointer roles. A private stdin pipe closes if the overlay exits.
+    // Keep text, link and resize cursors intact. The private pipe closes on exit.
     internal sealed class Laser : IDisposable {
         Process host;
         string last="off";
         bool failed;
+        readonly Stopwatch clock=Stopwatch.StartNew();
+        long retryAt,checkAt,windowStart;
+        int attempts,restarts,repairs;
+        volatile string status="idle";
+        string lastError="none";
+        string lastRole="unknown";
+        public void Observe(IntPtr cursor){
+            if(cursor==IntPtr.Zero)return;
+            lastRole=cursor==Role(Arrow)?"arrow":cursor==Role(Wait)?"wait":cursor==Role(Starting)?"appstarting":"other";
+        }
+        internal string Report(Settings cfg){
+            return "Stella Cursor "+Support.Current+" / Windows "+Environment.OSVersion.Version+
+                "\r\nMode: "+new[]{"hybrid","Windows","integrated"}[cfg.pointerMode]+
+                " / menu: "+new[]{"character","Windows","dot"}[cfg.menuPointer]+
+                "\r\nMarker: "+(!cfg.tipMarker?"hidden":cfg.arrowTip?"arrow":"triangle")+
+                " / last cursor: "+lastRole+
+                "\r\nHost: "+(failed?"paused":host==null?"idle":host.HasExited?"exited":"running")+
+                " / last check: "+status+
+                "\r\nRestarts: "+restarts+" / repairs: "+repairs+
+                "\r\nLast error: "+lastError;
+        }
+        internal void Reset(){
+            Dispose();failed=false;attempts=0;retryAt=0;last="off";status="idle";
+        }
         public static readonly Color[] Colors={Color.FromArgb(255,35,93),Color.FromArgb(0,166,244),Color.FromArgb(146,76,255),Color.FromArgb(0,190,134)};
         internal static string Command(Settings cfg,double scale,bool detached,Motion m,string member=null){
-            if(cfg.pointerMode!=0)return "off";
+            if(cfg.pointerMode==1)return "off";
             if(!detached&&m.Drag==DragKind.None&&m.State!=Act.Impact){
                 if(!cfg.tipMarker)return "hidden";
                 Point dir=cfg.PointFor(member??cfg.character).Direction;
@@ -75,17 +98,43 @@ namespace StellaCursor {
         public void Panel(SpriteBank sprites,Settings cfg,double dpi){Send(sprites.PanelCursor(cfg,dpi));}
         public void Restore(){Send("off");}
         public bool Failed{get{return failed;}}
+        void Lost(string reason,bool conflict){
+            lastError=reason;
+            Dispose();last="off";status="failed";
+            long now=clock.ElapsedMilliseconds;
+            if(now-windowStart>=60000){attempts=0;windowStart=now;}
+            failed=conflict||++attempts>3;
+            if(!failed)retryAt=now+500L*(1<<(attempts-1));
+        }
         void Send(string cmd){
             if(failed)return;
             try{
-                if(host!=null&&host.HasExited){failed=true;Reload();return;}
+                if(host!=null&&host.HasExited){
+                    int code=host.ExitCode;Lost("exit "+code,code==3);return;
+                }
+                long now=clock.ElapsedMilliseconds;
+                if(now<retryAt)return;
+                if(host!=null&&last!="off"&&now>=checkAt&&cmd!="off"&&cmd!="theme"){
+                    checkAt=now+2000;
+                    host.StandardInput.WriteLine("check");
+                }
                 if(cmd==last)return;
                 if(host==null){
-                    host=Process.Start(new ProcessStartInfo(Application.ExecutablePath,"--laser-host"){
-                        UseShellExecute=false,RedirectStandardInput=true,CreateNoWindow=true,WindowStyle=ProcessWindowStyle.Hidden});
+                    if(cmd=="off")return;
+                    host=Process.Start(new ProcessStartInfo(Application.ExecutablePath,"--laser-host --report"){
+                        UseShellExecute=false,RedirectStandardInput=true,RedirectStandardOutput=true,CreateNoWindow=true,WindowStyle=ProcessWindowStyle.Hidden});
+                    if(attempts>0)restarts++;
+                    checkAt=now+2000;
+                    status="starting";
+                    host.OutputDataReceived+=delegate(object sender,DataReceivedEventArgs e){
+                        if(sender!=host||e.Data==null)return;
+                        if(e.Data=="repaired")System.Threading.Interlocked.Increment(ref repairs);
+                        if(e.Data=="ok"||e.Data=="repaired")status=e.Data;
+                    };
+                    host.BeginOutputReadLine();
                 }
                 host.StandardInput.WriteLine(cmd);host.StandardInput.Flush();last=cmd;
-            }catch(Exception){failed=true;Dispose();}
+            }catch(Exception e){Lost(e.GetType().Name,false);}
         }
         public void Dispose(){
             var p=host;host=null;
@@ -94,7 +143,8 @@ namespace StellaCursor {
             catch(Exception){Reload();}
             finally{p.Dispose();}
         }
-        const int Arrow=32512;
+        const int Arrow=32512,Wait=32514,Starting=32650;
+        static IntPtr Role(int id){return Native.LoadCursor(IntPtr.Zero,new IntPtr(id));}
         [StructLayout(LayoutKind.Sequential)] struct IconInfo{
             public int icon,hotX,hotY;
             public IntPtr mask,color;
@@ -106,7 +156,7 @@ namespace StellaCursor {
         [DllImport("user32.dll")] static extern IntPtr CopyImage(IntPtr h,int type,int w,int height,uint flags);
         [DllImport("user32.dll")] static extern bool SystemParametersInfo(uint action,uint param,IntPtr data,uint flags);
         [DllImport("gdi32.dll")] static extern IntPtr CreateBitmap(int w,int h,uint planes,uint bits,byte[] data);
-        static void Reload(){SystemParametersInfo(0x57,0,IntPtr.Zero,0);}
+        static bool Reload(){return SystemParametersInfo(0x57,0,IntPtr.Zero,0);}
         [DllImport("user32.dll")] static extern IntPtr CreateCursor(IntPtr instance,int x,int y,int width,int height,byte[] andMask,byte[] xorMask);
         static IntPtr MakeHidden(){
             // Monochrome AND=1, XOR=0 leaves every screen pixel unchanged.
@@ -292,24 +342,60 @@ namespace StellaCursor {
             DestroyCursor(copy);
             return IntPtr.Zero;
         }
-        static void PutBack(ref IntPtr saved){
-            if(saved==IntPtr.Zero)return;
-            if(!SetSystemCursor(saved,Arrow))Reload();
-            else RecoverArrow();
-            saved=IntPtr.Zero;
+        // Reload the scheme to restore animated wait cursors. CopyImage alone
+        // can flatten animations. Keep snapshots for a failed scheme reload.
+        static readonly int[] roles={Arrow,Wait,Starting};
+        static void PutBack(IntPtr[] saved){
+            if(saved[0]==IntPtr.Zero)return;
+            bool loaded=Reload();
+            for(int i=0;i<roles.Length;i++){
+                if(saved[i]==IntPtr.Zero)continue;
+                if(loaded)DestroyCursor(saved[i]);
+                else SetSystemCursor(saved[i],roles[i]);
+                saved[i]=IntPtr.Zero;
+            }
         }
-        internal static int RunHost(){
-            IntPtr saved=IntPtr.Zero;
+        static int Stamp(int role){
+            using(var bitmap=new Bitmap(32,32,PixelFormat.Format32bppArgb))
+            using(var g=Graphics.FromImage(bitmap)){
+                g.Clear(Color.Gray);
+                IntPtr dc=g.GetHdc();
+                try{if(!DrawIconEx(dc,0,0,Role(role),32,32,0,IntPtr.Zero,3))return 0;}
+                finally{g.ReleaseHdc(dc);}
+                var pixels=bitmap.LockBits(new Rectangle(0,0,32,32),ImageLockMode.ReadOnly,bitmap.PixelFormat);
+                try{
+                    int hash=17;
+                    for(int i=0;i<1024;i++)hash=unchecked(hash*31+Marshal.ReadInt32(pixels.Scan0,4*i));
+                    return hash;
+                }finally{bitmap.UnlockBits(pixels);}
+            }
+        }
+        internal static int RunHost(bool report){
+            var saved=new IntPtr[3];
+            var stamps=new int[3];
+            string active=null;
+            var timer=Stopwatch.StartNew();
+            int conflicts=0;
             try{
+                using(var output=report?new StreamWriter(Console.OpenStandardOutput()){AutoFlush=true}:null)
                 using(var input=new StreamReader(Console.OpenStandardInput())){
                     string cmd;
                     while((cmd=SelectionHost.ReadCommand(input,267640))!=null){
                         if(cmd=="theme"){
                             // Windows just reloaded the scheme. Discard our copy of the previous arrow.
-                            if(saved!=IntPtr.Zero)DestroyCursor(saved);
-                            saved=IntPtr.Zero;continue;
+                            PutBack(saved);active=null;continue;
                         }
-                        if(cmd=="off"){PutBack(ref saved);continue;}
+                        if(cmd=="off"){PutBack(saved);active=null;continue;}
+                        bool repair=cmd=="check";
+                        if(repair){
+                            if(active==null)continue;
+                            bool changed=false;
+                            for(int i=0;i<roles.Length;i++)if(Stamp(roles[i])!=stamps[i])changed=true;
+                            if(!changed){if(report)output.WriteLine("ok");continue;}
+                            if(timer.ElapsedMilliseconds>=60000){timer.Restart();conflicts=0;}
+                            if(++conflicts>3)return 3;
+                            cmd=active;
+                        }
                         bool arrow=cmd.StartsWith("pin ",StringComparison.Ordinal);
                         bool tip=arrow||cmd.StartsWith("tip ",StringComparison.Ordinal);
                         bool hidden=cmd=="hidden",panel=cmd.StartsWith("panel ",StringComparison.Ordinal);
@@ -321,15 +407,32 @@ namespace StellaCursor {
                                 dx < -1||dx>1||dy < -1||dy>1||(dx==0&&dy==0)))return 1;
                             if(size<2||size>64||index<0||index>=Colors.Length)return 1;
                         }
-                        if(saved==IntPtr.Zero)saved=SaveArrow();
-                        if(saved==IntPtr.Zero)return 1;
+                        bool first=active==null;
+                        if(first){
+                            saved[0]=SaveArrow();
+                            if(saved[0]==IntPtr.Zero)return 1;
+                            for(int i=1;i<roles.Length;i++){
+                                saved[i]=CopyImage(Role(roles[i]),2,0,0,0);
+                                if(saved[i]==IntPtr.Zero)return 1;
+                            }
+                        }
                         IntPtr dot=tip?MakeTip(size,Colors[index],arrow,new Point(dx,dy)):panel?MakePanel(cmd):hidden?MakeHidden():MakeDot(size,Colors[index]);
                         if(dot==IntPtr.Zero||!SetSystemCursor(dot,Arrow))return 1;
+                        stamps[0]=Stamp(Arrow);
+                        if(first||repair){
+                            for(int i=1;i<roles.Length;i++){
+                                IntPtr busy=MakeDot(6,Colors[index]);
+                                if(busy==IntPtr.Zero||!SetSystemCursor(busy,roles[i]))return 1;
+                                stamps[i]=Stamp(roles[i]);
+                            }
+                        }
+                        active=cmd;
+                        if(report&&(first||repair))output.WriteLine(repair?"repaired":"ok");
                     }
                 }
                 return 0;
             }catch(Exception){return 1;}
-            finally{PutBack(ref saved);}
+            finally{PutBack(saved);}
         }
         internal static void CheckDot(){
             foreach(int size in new[]{4,5,6,8,10,20}){

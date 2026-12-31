@@ -11,7 +11,7 @@ namespace StellaCursor {
     internal static class Support {
         internal const string Site="https://hpopeky.pages.dev/stella-cursor/";
         internal const string Issues="https://github.com/dyd976/stella-cursor-releases/issues/new";
-        internal const string Current="0.74";
+        internal const string Current="0.75";
 
         internal const string Guidelines="https://stellive.me/guideline";
         internal const string Channel="https://www.youtube.com/@stellive_official/videos";

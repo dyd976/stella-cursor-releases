@@ -1,21 +1,23 @@
-# Stella Cursor · Windows v0.74 · macOS Beta v0.66
+# Stella Cursor · Windows v0.75 · macOS Beta v0.66
 
 > [!WARNING]
-> ⚠ VirusTotal · Setup 0/61 · ZIP 0/61 · StellaCursor.exe 3/66 · StellaUpdate.exe 7/66 · macOS v0.66 DMG 1/60. 오탐 여부는 확인되지 않았습니다. 다운로드 전에 파일별 결과를 확인하세요.
+> ⚠ VirusTotal · Setup 0/65 · ZIP 0/64 · StellaCursor.exe 3/67 · StellaUpdate.exe 6/70 · macOS v0.66 DMG 1/60. 오탐 여부는 확인되지 않았습니다. 다운로드 전에 파일별 결과를 확인하세요.
 >
-> ⚠ VirusTotal · Setup 0/61 · ZIP 0/61 · StellaCursor.exe 3/66 · StellaUpdate.exe 7/66 · macOS v0.66 DMG 1/60. False positives are unconfirmed. Review the file reports before downloading.
+> ⚠ VirusTotal · Setup 0/65 · ZIP 0/64 · StellaCursor.exe 3/67 · StellaUpdate.exe 6/70 · macOS v0.66 DMG 1/60. False positives are unconfirmed. Review the file reports before downloading.
 >
-> ⚠ VirusTotal · Setup 0/61 · ZIP 0/61 · StellaCursor.exe 3/66 · StellaUpdate.exe 7/66 · macOS v0.66 DMG 1/60。誤検出かどうかは未確認です。ダウンロード前に各ファイルの結果をご確認ください。
+> ⚠ VirusTotal · Setup 0/65 · ZIP 0/64 · StellaCursor.exe 3/67 · StellaUpdate.exe 6/70 · macOS v0.66 DMG 1/60。誤検出かどうかは未確認です。ダウンロード前に各ファイルの結果をご確認ください。
 
-[Windows 10/11 · EXE](https://github.com/dyd976/stella-cursor-releases/releases/download/v0.74/StellaCursor-v0.74-Windows-Setup.exe) · [Windows · ZIP](https://github.com/dyd976/stella-cursor-releases/releases/download/v0.74/StellaCursor-v0.74-Release-Windows.zip) · [macOS 13+ Beta · DMG](https://github.com/dyd976/stella-cursor-releases/releases/download/v0.66/StellaCursor-v0.66-macOS-Beta.dmg) · [Demo](https://hpopeky.pages.dev/stella-cursor/) · [FAQ](https://hpopeky.pages.dev/stella-cursor/#help) · [Source](https://github.com/dyd976/stella-cursor-releases/tree/main/src)
+[Windows 10/11 · EXE](https://github.com/dyd976/stella-cursor-releases/releases/download/v0.75/StellaCursor-v0.75-Windows-Setup.exe) · [Windows · ZIP](https://github.com/dyd976/stella-cursor-releases/releases/download/v0.75/StellaCursor-v0.75-Release-Windows.zip) · [macOS 13+ Beta · DMG](https://github.com/dyd976/stella-cursor-releases/releases/download/v0.66/StellaCursor-v0.66-macOS-Beta.dmg) · [Demo](https://hpopeky.pages.dev/stella-cursor/) · [FAQ](https://hpopeky.pages.dev/stella-cursor/#help) · [Source](https://github.com/dyd976/stella-cursor-releases/tree/main/src)
 
 ## 한국어
 
 스텔라이브 팬이 만든 비공식 프로젝트입니다. 캐릭터 권리는 각 권리자에게 있습니다. 한국어·영어·일본어를 지원합니다.
 
-**Windows v0.74** · Windows 설치형의 업데이트 도우미가 실행되지 않으면 현재 버전을 유지하고 수동 설치를 안내합니다.
+**Windows v0.75** · 하이브리드·일체형 모드에서 기본 화살표와 로딩 커서가 캐릭터에 겹치는 현상을 줄였습니다. 커서 교체가 풀리면 자동으로 복구를 시도합니다. 겹침이 계속되면 설정 → 커서 진단에서 진단 복사 또는 커서 복구를 선택하세요.
 
-Windows v0.74는 이 페이지에서 직접 내려받아 설치하세요. 기존 앱은 트레이에서 먼저 종료하세요. 이번 버전은 원클릭 업데이트로 배포하지 않습니다. macOS 베타는 v0.66을 유지합니다.
+Windows v0.75는 수동 설치로 배포합니다. 이전 버전에서 설치 승인을 확인할 수 없다는 안내가 표시될 수 있습니다. 이 페이지의 검사 결과를 확인한 후 트레이에서 기존 앱을 종료하고 설치하세요. macOS 베타는 v0.66을 유지합니다.
+
+**Windows v0.74** · Windows 설치형의 업데이트 도우미가 실행되지 않으면 현재 버전을 유지하고 수동 설치를 안내합니다.
 
 **v0.66** · 전용 설정창, 저사양 모드, OBS 연동과 Windows 포인터 모양·크기 조절
 
@@ -29,7 +31,7 @@ Windows 트레이 또는 Mac 메뉴 막대에서 설정을 여세요. Windows �
 
 설치 파일에는 본체와 업데이트 도우미가, ZIP에는 본체만 들어 있습니다. 수치는 악성 또는 의심 판정 수를 판정에 참여한 엔진 수로 나눈 값입니다. 결과는 바뀔 수 있으며 안전을 보장하지 않습니다. 보안 경고가 뜨면 설치를 중단하고 보호 기능을 유지하세요.
 
-Windows 11과 Windows Server 2025 가상머신의 설치 테스트에서 Microsoft Defender 탐지 기록은 없었습니다. 원클릭 업데이트는 테스트용 서명과 피드로 확인했습니다.
+Windows 11에서 Microsoft Defender로 설치 파일, ZIP, 본체, 업데이트 도우미를 각각 검사했으며 탐지된 항목은 없었습니다.
 
 Windows 트레이의 포인터 → 클릭 기준점 또는 Mac 메뉴 막대의 클릭 기준점에서 왼발, 양발 중앙, 좌측 상단, 사용자 지정을 선택하세요. 미리보기에서 드래그하거나 방향키로 조정하면 멤버별로 저장돼요. 모든 캐릭터에 적용하면 개별 설정을 덮어씁니다.
 
@@ -42,9 +44,11 @@ Windows 트레이의 포인터 → 클릭 기준점 또는 Mac 메뉴 막대의 
 
 Unofficial fan project. Character rights belong to their respective owners. Available in Korean, English and Japanese.
 
-**Windows v0.74** · If the Windows update helper cannot start, the current version keeps running and offers manual installation.
+**Windows v0.75** · Hybrid and integrated modes now replace the standard Windows arrow and busy cursors. The app attempts to recover automatically if cursor replacement stops working. If two cursors still appear, open Settings → Cursor diagnostics and choose Copy report or Reset cursor.
 
-Download Windows v0.74 here and exit the previous app from the tray before installing. This release is available for manual installation only. macOS Beta remains at v0.66.
+Windows v0.75 is a manual update. Older versions may report that installation approval could not be verified. Review the scan results here and quit the previous app from the tray before installing. macOS Beta remains at v0.66.
+
+**Windows v0.74** · If the Windows update helper cannot start, the current version keeps running and offers manual installation.
 
 **v0.66** · Settings window, low memory mode, OBS integration and Windows marker shapes and sizes
 
@@ -58,7 +62,7 @@ Open Settings from the Windows tray or Mac menu bar. In Windows hybrid mode, cho
 
 Setup contains the app and update helper. The ZIP contains the app without the helper. Counts include malicious and suspicious verdicts out of engines returning verdicts. Results may change and do not guarantee safety. Stop if warned and keep protection enabled.
 
-Microsoft Defender recorded no detections during installation tests on Windows 11 and a Windows Server 2025 VM. One-click updates were tested with a test key and feed.
+Microsoft Defender on Windows 11 reported no threats in the installer, ZIP, application or update helper.
 
 Choose Pointer → Click point in the Windows tray or Click point in the Mac menu bar. Pick Left foot, Between feet, Upper left or Custom. Drag or use the arrow keys in the preview, then apply. Settings are saved per member. Apply to all characters replaces individual settings.
 
@@ -71,9 +75,11 @@ On new Windows installs, login startup and typing reactions are off. Upgrades pr
 
 ステライヴの非公式ファンプロジェクトです。キャラクターの権利は各権利者に帰属します。韓国語・英語・日本語に対応しています。
 
-**Windows v0.74** · Windows 版の更新ツールが起動できない場合、現在のバージョンを維持し、手動インストールを案内します。
+**Windows v0.75** · ハイブリッド・一体型モードで、Windows の矢印や読み込み中のカーソルがキャラクターと重なる現象を軽減しました。置き換えが解除されると自動復旧を試みます。重複が続く場合は、設定 → カーソル診断から「診断結果をコピー」または「カーソルを復旧」を選択してください。
 
-Windows v0.74 はこのページからダウンロードし、トレイから旧版を終了してから手動でインストールしてください。今回はワンクリック更新での配信はありません。macOS ベータ版は v0.66 のままです。
+Windows v0.75 は手動更新です。旧版ではインストールの承認を確認できないと表示される場合があります。検査結果を確認し、トレイから旧版を終了してからインストールしてください。macOS ベータ版は v0.66 のままです。
+
+**Windows v0.74** · Windows 版の更新ツールが起動できない場合、現在のバージョンを維持し、手動インストールを案内します。
 
 **v0.66** · 設定画面、省メモリモード、OBS連携、Windowsのマーカー形状とサイズ調整
 
@@ -87,7 +93,7 @@ Windowsの通知領域またはMacのメニューバーから設定を開きま�
 
 インストーラーにはアプリ本体と更新ツール、ZIPには本体のみが含まれます。数値は悪性または疑わしいと判定したエンジン数と判定したエンジン総数です。結果は変わる場合があり、安全を保証するものではありません。警告が出た場合はインストールを中止し、保護機能を有効にしてください。
 
-Windows 11 と Windows Server 2025 仮想マシンでのインストール試験では Microsoft Defender の検出記録はありませんでした。ワンクリック更新にはテスト用の署名とフィードを使用しました。
+Windows 11 の Microsoft Defender でインストーラー、ZIP、アプリ本体、更新ツールを個別に検査し、脅威は検出されませんでした。
 
 Windowsはトレイの「ポインター → クリック位置」、Macはメニューバーの「クリック位置」で左足、両足の中央、左上、カスタムを選べます。プレビューでドラッグや矢印キーを使って調整し、適用するとメンバー別に保存されます。全キャラクターに適用すると個別設定を上書きします。
 
@@ -98,14 +104,14 @@ Windowsの新規インストールでは自動起動とタイピング反応は�
 
 ## VirusTotal
 
-[Windows v0.74 · VirusTotal JSON](https://github.com/dyd976/stella-cursor-releases/releases/download/v0.74/StellaCursor-v0.74-VirusTotal.json)
+[Windows v0.75 · VirusTotal JSON](https://github.com/dyd976/stella-cursor-releases/releases/download/v0.75/StellaCursor-v0.75-VirusTotal.json)
 
-- [Windows Setup.exe · 0/61 · 2026-12-31 KST](https://www.virustotal.com/gui/file/386c9bd65c26a87d2eb6a94669b8feec57aa4659958dc1b249fb2af8c97731be)
-- [Windows ZIP · 0/61 · 2026-12-31 KST](https://www.virustotal.com/gui/file/0f7a0a2bbd11b6b594469562d55094fa52e92937d73105bb45f68aeffc25239b)
-- [StellaCursor.exe · 3/66 · 2026-12-31 KST](https://www.virustotal.com/gui/file/4c2dbe725aa1e17bbe4c1f18b47fc6a33b4e31e72c055fd1c79984455fdb3aac)
+- [Windows Setup.exe · 0/65 · 2026-12-31 KST](https://www.virustotal.com/gui/file/7191f7681dc10d9e8f9dc26ff949a14092f0d890b5c15a2dbd0e8fda98e2a973)
+- [Windows ZIP · 0/64 · 2026-12-31 KST](https://www.virustotal.com/gui/file/07fbf6742934e765af71a6199b20fcc9689ab67138778898a5aea30287265b7e)
+- [StellaCursor.exe · 3/67 · 2026-12-31 KST](https://www.virustotal.com/gui/file/cf9895e30ff2ba063adc78e8786f5b67291cbdb52fecc291f97f833ea791f25c)
   - Trapmine (malicious.high.ml.score), Cylance (Unsafe), Fortinet (MSIL/MALD2.5967!tr)
-- [StellaUpdate.exe · 7/66 · 2026-12-31 KST](https://www.virustotal.com/gui/file/c9b62cf9fa77c2a22c7f745f9f7ddc549f064f39c94ed0098ef337156b9e3f8f)
-  - Bkav (W32.Malware.E723920C), CrowdStrike (win/malicious\_confidence\_60% (D)), VirIT (Trojan.Win32.MSIL\_Heur.A), APEX (Malicious), Trapmine (suspicious.low.ml.score), DeepInstinct (MALICIOUS), Cylance (Unsafe)
+- [StellaUpdate.exe · 6/70 · 2026-12-31 KST](https://www.virustotal.com/gui/file/9c77d459ae939c2a6ae48dc887097633738b5e2df7f013ab92d9373c3dbeee82)
+  - Bkav (W32.Malware.89A45DA4), CrowdStrike (win/malicious\_confidence\_60% (D)), VirIT (Trojan.Win32.MSIL\_Heur.A), APEX (Malicious), Trapmine (suspicious.low.ml.score), DeepInstinct (MALICIOUS)
 
 - [macOS v0.66 DMG · 1/60 · 2026-12-29 KST](https://www.virustotal.com/gui/file/a32861715c686b3659b233ed032ada0f34cf9ee4b8fc6b2ace9f85b584ce1099)
 
@@ -113,13 +119,13 @@ Windowsの新規インストールでは自動起動とタイピング反応は�
 
 ## SHA-256
 
-[Windows 10/11 · EXE](https://github.com/dyd976/stella-cursor-releases/releases/download/v0.74/StellaCursor-v0.74-Windows-Setup.exe.sha256) · [Windows · ZIP](https://github.com/dyd976/stella-cursor-releases/releases/download/v0.74/StellaCursor-v0.74-Release-Windows.zip.sha256) · [macOS 13+ Beta · DMG](https://github.com/dyd976/stella-cursor-releases/releases/download/v0.66/StellaCursor-v0.66-macOS-Beta.dmg.sha256)
+[Windows 10/11 · EXE](https://github.com/dyd976/stella-cursor-releases/releases/download/v0.75/StellaCursor-v0.75-Windows-Setup.exe.sha256) · [Windows · ZIP](https://github.com/dyd976/stella-cursor-releases/releases/download/v0.75/StellaCursor-v0.75-Release-Windows.zip.sha256) · [macOS 13+ Beta · DMG](https://github.com/dyd976/stella-cursor-releases/releases/download/v0.66/StellaCursor-v0.66-macOS-Beta.dmg.sha256)
 
 ~~~text
-386c9bd65c26a87d2eb6a94669b8feec57aa4659958dc1b249fb2af8c97731be  StellaCursor-v0.74-Windows-Setup.exe
-0f7a0a2bbd11b6b594469562d55094fa52e92937d73105bb45f68aeffc25239b  StellaCursor-v0.74-Release-Windows.zip
-4c2dbe725aa1e17bbe4c1f18b47fc6a33b4e31e72c055fd1c79984455fdb3aac  StellaCursor.exe
-c9b62cf9fa77c2a22c7f745f9f7ddc549f064f39c94ed0098ef337156b9e3f8f  StellaUpdate.exe
+7191f7681dc10d9e8f9dc26ff949a14092f0d890b5c15a2dbd0e8fda98e2a973  StellaCursor-v0.75-Windows-Setup.exe
+07fbf6742934e765af71a6199b20fcc9689ab67138778898a5aea30287265b7e  StellaCursor-v0.75-Release-Windows.zip
+cf9895e30ff2ba063adc78e8786f5b67291cbdb52fecc291f97f833ea791f25c  StellaCursor.exe
+9c77d459ae939c2a6ae48dc887097633738b5e2df7f013ab92d9373c3dbeee82  StellaUpdate.exe
 
 a32861715c686b3659b233ed032ada0f34cf9ee4b8fc6b2ace9f85b584ce1099  StellaCursor-v0.66-macOS-Beta.dmg
 ~~~

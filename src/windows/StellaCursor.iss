@@ -1,6 +1,6 @@
 ; SPDX-FileCopyrightText: 2026 hpopeky
 ; SPDX-License-Identifier: MIT
-#define Version "0.74"
+#define Version "0.75"
 [Setup]
 AppId={{1CB70E4D-59F0-4E29-AFA9-E5468B9C35DB}
 AppName=Stella Cursor

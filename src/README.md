@@ -5,10 +5,10 @@
 | 플랫폼 | 공개 코드 | 다운로드와의 관계 |
 |---|---|---|
 | [Windows v0.60](windows-v0.60/) | C# · 복원 소스 | 배포본과 536개 메서드의 중간 코드를 대조했습니다. |
-| [Windows v0.74](windows/) | C# · v0.74 | 업데이트 도우미와 수동 전환 코드를 포함합니다. |
+| [Windows v0.75](windows/) | C# · v0.75 | 화살표·로딩 커서 교체, 자동 복구와 커서 진단 코드를 포함합니다. |
 | [macOS](macos/) | Swift · v0.66 베타 | 공개 소스에는 배포용 리소스가 없습니다. |
 
-Windows v0.60은 새로 설치하면 타이핑 반응과 로그인 시 자동 실행이 기본으로 켜집니다. v0.74에서는 두 기능이 기본으로 꺼집니다. 구버전에서 키보드 동작이 켜져 있었고 동의 기록이 없다면 처음 한 번 동의를 요청합니다. 기존 자동 실행 등록은 유지합니다.
+Windows v0.60은 새로 설치하면 타이핑 반응과 로그인 시 자동 실행이 기본으로 켜집니다. v0.75에서는 두 기능이 기본으로 꺼집니다. 구버전에서 키보드 동작이 켜져 있었고 동의 기록이 없다면 처음 한 번 동의를 요청합니다. 기존 자동 실행 등록은 유지합니다.
 
 ## Windows와 macOS 코드 찾아보기
 
@@ -38,11 +38,11 @@ $target = Join-Path $env:TEMP ("StellaReview-" + [guid]::NewGuid() + ".dll")
 
 ## English
 
-Windows sources include [reconstructed v0.60](windows-v0.60/) and [v0.74](windows/). The v0.60 Windows download enabled typing reactions and startup by default on fresh installs. Version 0.74 defaults both off and requests consent for previously enabled typing without a consent record. Existing startup entries are preserved. The macOS snapshot is [v0.66](macos/). ReviewOnly files stand in for private dependencies. The repository excludes artwork, audio, resource packs and keys. These sources cannot reproduce the distributed binaries.
+Windows sources include [reconstructed v0.60](windows-v0.60/) and [v0.75](windows/). The v0.60 Windows download enabled typing reactions and startup by default on fresh installs. Version 0.75 defaults both off and requests consent for previously enabled typing without a consent record. Existing startup entries are preserved. The macOS snapshot is [v0.66](macos/). ReviewOnly files stand in for private dependencies. The repository excludes artwork, audio, resource packs and keys. These sources cannot reproduce the distributed binaries.
 
 ## 日本語
 
-Windows のソースは[復元版 v0.60](windows-v0.60/)と[v0.74](windows/) です。配布版 v0.60 の新規インストールではタイピング反応と自動起動が初期状態で有効です。v0.74では両方とも初期状態で無効です。以前タイピング反応が有効で同意記録がない場合は再確認します。既存の自動起動設定は維持します。macOS のソースは [v0.66](macos/) です。画像・音声・リソースパック・鍵を除外しているため、配布ファイルをこのコードだけで再現することはできません。
+Windows のソースは[復元版 v0.60](windows-v0.60/)と[v0.75](windows/) です。配布版 v0.60 の新規インストールではタイピング反応と自動起動が初期状態で有効です。v0.75では両方とも初期状態で無効です。以前タイピング反応が有効で同意記録がない場合は再確認します。既存の自動起動設定は維持します。macOS のソースは [v0.66](macos/) です。画像・音声・リソースパック・鍵を除外しているため、配布ファイルをこのコードだけで再現することはできません。
 
 ## 코드 라이선스
 

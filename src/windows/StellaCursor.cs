@@ -1216,7 +1216,7 @@ namespace StellaCursor {
                 finally{timer.Done(externalMenu?25:Math.Max(cfg.lowMemory?30:0,FrameClock.Delay(motion,paused||trayOpen||away||excluded||!visibleCursor,toy.Active)));}
                 return;
             }
-            if(m.Msg==0x1a&&m.WParam.ToInt64()==0x57&&laser!=null)laser.ThemeChanged();
+            if(laser!=null&&((m.Msg==0x1a&&m.WParam.ToInt64()==0x57)||(m.Msg==0x218&&m.WParam.ToInt64()==18)))laser.ThemeChanged();
             if(m.Msg==MoveMessage){
                 moveQueued=false;
                 // Reuse the last rendered surface between animation frames.
@@ -1408,7 +1408,7 @@ namespace StellaCursor {
             menu.Items.Add(new ToolStripSeparator());
             var pointer=Section(menu,"pointer",Locale.T("포인터"));
             AddPointMenu(pointer);
-            Options(pointer,Locale.T("포인터 모드"),new[]{Locale.T("하이브리드 레이저"),Locale.T("Windows 포인터"),Locale.T("일체형")},cfg.pointerMode,delegate(int i){cfg.pointerMode=i;body.Ready=false;if(i!=0)laser.Restore();});
+            Options(pointer,Locale.T("포인터 모드"),new[]{Locale.T("하이브리드 레이저"),Locale.T("Windows 포인터"),Locale.T("일체형")},cfg.pointerMode,delegate(int i){cfg.pointerMode=i;body.Ready=false;if(i==1)laser.Restore();});
             Options(pointer,Locale.T("메뉴·작업 표시줄"),new[]{Locale.T("캐릭터와 점"),Locale.T("Windows 화살표"),Locale.T("레이저 점")},cfg.menuPointer,delegate(int i){cfg.menuPointer=i;});
             var panelSizes=new[]{0,35,50,75,100,125,150};
             Options(pointer,Locale.T("메뉴·작업 표시줄 캐릭터 크기"),new[]{Locale.T("기본 크기 따르기"),"35%","50%","75%","100%","125%","150%"},Array.IndexOf(panelSizes,cfg.menuSizePercent),delegate(int i){cfg.menuSizePercent=panelSizes[i];});
@@ -1503,7 +1503,7 @@ namespace StellaCursor {
             if(dying||editingPoint||loadingPack)return;
             editingPoint=true;SuspendForMenu();laser.Restore();
             try{
-                using(var dialog=new Preferences(sprites,cfg,broadcast!=null)){
+                using(var dialog=new Preferences(sprites,cfg,broadcast!=null,laser)){
                     if(dialog.ShowDialog()!=DialogResult.OK)return;
                     if(dialog.BroadcastEnabled&&broadcast==null){
                         try{broadcast=new Broadcast();}
@@ -1630,6 +1630,7 @@ namespace StellaCursor {
                     else if(work.Right-p.X<margin)motion.FileSide=-1;
                 }
             }
+            laser.Observe(ci.Cursor);
             motion.Busy=ci.Cursor!=IntPtr.Zero&&(ci.Cursor==waitCursor||ci.Cursor==starting);
             if(!excluded&&(cfg.volumeReaction||(cfg.voice&&cfg.volumeVoice)))feedback.Poll(now,motion,cfg);
             motion.ToyOut=toy.Active;
@@ -1664,6 +1665,7 @@ namespace StellaCursor {
             fitFrame=motion.Drag==DragKind.None&&motion.State!=Act.Impact;
             var fitted=Fit(p,true);
             laser.Update(cfg,normalized,body.Detached||fitted.X!=p.X||fitted.Y!=p.Y,motion,sprites.Model.id);
+            if(!laser.Failed)warned=false;
             if(laser.Failed&&!warned){
                 warned=true;tray.ShowBalloonTip(3000,"Stella Cursor",Locale.T("레이저 적용 실패. Windows 포인터를 유지합니다."),ToolTipIcon.Warning);
             }
@@ -1754,7 +1756,7 @@ namespace StellaCursor {
     internal static class Program {
         [STAThread] static void Main(string[] args) {
             if(args.Length>0&&args[0]=="--selection-host"){Native.InitDpi();Environment.ExitCode=SelectionHost.Run();return;}
-            if(args.Length>0&&args[0]=="--laser-host"){Native.InitDpi();Environment.ExitCode=Laser.RunHost();return;}
+            if(args.Length>0&&args[0]=="--laser-host"){Native.InitDpi();Environment.ExitCode=Laser.RunHost(args.Length==2&&args[1]=="--report");return;}
             bool aware=Native.InitDpi();Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);
             bool startup=args.Length==1&&args[0]=="--startup";
             if(args.Length!=0&&!startup){Environment.ExitCode=2;return;}

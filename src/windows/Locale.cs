@@ -27,6 +27,13 @@ namespace StellaCursor {
             return language>1 && korean!=null && Texts.TryGetValue(korean,out row)?row[language-2]:korean;
         }
         static readonly Dictionary<string,string[]> Texts=new Dictionary<string,string[]>{
+            {"커서 진단",new[]{"Cursor diagnostics","カーソル診断"}},
+            {"설정 창에서는 Windows 커서를 사용합니다. 아래 내용은 적용된 설정과 마지막 검사 결과입니다.",new[]{"Settings uses the Windows cursor. This report shows the applied settings and last check.","設定画面では Windows カーソルを使用します。適用中の設定と前回の確認結果を表示します。"}},
+            {"진단 복사",new[]{"Copy report","診断結果をコピー"}},
+            {"커서 복구",new[]{"Reset cursor","カーソルを復旧"}},
+            {"복사했습니다.",new[]{"Copied.","コピーしました。"}},
+            {"Ctrl+C로 복사하세요.",new[]{"Press Ctrl+C to copy.","Ctrl+C でコピーしてください。"}},
+            {"설정 창을 닫으면 커서를 다시 적용합니다.",new[]{"The cursor will be reapplied when you close Settings.","設定を閉じるとカーソルを再適用します。"}},
             {"설정",new[]{"Settings","設定"}},
             {"표식 모양",new[]{"Marker shape","マーカーの形"}},
             {"표식 크기",new[]{"Marker size","マーカーのサイズ"}},
